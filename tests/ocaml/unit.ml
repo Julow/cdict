@@ -76,12 +76,12 @@ let () =
   let _ = create_and_assert [ "pomme"; "poire"; "coing"; "poireau" ] in
   ()
 
-(* One empty word *)
+(* The DFA based dictionary doesn't support the empty word. *)
 let () =
-  (* The DFA based dictionary doesn't support the empty word. *)
-  let d = create [ "" ] in
+  let d = create [ ""; "b"; "" ] in
   assert_not_found d "";
-  assert_not_found d "a"
+  assert_not_found d "a";
+  assert_found d "b" 0
 
 (* One word *)
 let () =
@@ -129,5 +129,13 @@ let () =
         ("def", Some "Def", 2);
         ("ghi", None, 4);
       ]
+  in
+  let _ =
+    let d =
+      create' [ ("abc", (0, None)); ("def", (1, Some "abc")); ("", (2, None)) ]
+    in
+    assert_not_found d "";
+    assert_found d "abc" 0;
+    assert (find_no_assert d "def" = Some 0)
   in
   ()
