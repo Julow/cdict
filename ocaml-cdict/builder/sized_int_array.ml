@@ -70,14 +70,19 @@ let mk format ar =
   done;
   (format, b)
 
+let invalid_array () =
+  invalid_arg "Sized_int_array: Array cannot be represented"
+
 let format_of_integer n_abs signed =
   if signed then
     if n_abs <= 0x7F then if n_abs <= 0x7 then I4 else I8
     else if n_abs <= 0x7FFF then I16
-    else I24
+    else if n_abs <= 0x7FFFFF then I24
+    else invalid_array ()
   else if n_abs <= 0xFF then if n_abs <= 0xF then U4 else U8
   else if n_abs <= 0xFFFF then U16
-  else U24
+  else if n_abs <= 0xFFFFFF then U24
+  else invalid_array ()
 
 let rec min_and_max min_ max_ ar i =
   if i >= Array.length ar then (min_, max_)

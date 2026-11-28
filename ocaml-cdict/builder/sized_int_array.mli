@@ -20,7 +20,11 @@ val mk_detect : ?signed:bool -> int array -> t
     [~signed] can be passed to force the use of signed or unsigned integers.
     Integers from [ar] that do not fit the format are truncated, either because
     they do not fit in 24 bits or they are negative and [~signed:false] was
-    passed. *)
+    passed.
+
+    @raise Invalid_argument
+      if the array cannot be represented (eg. one integer cannot be represented
+      by the biggest supported format). *)
 
 val get : t -> int -> int
 (** [get t i] returns the [i]th integer in the array [t]. *)
@@ -40,7 +44,9 @@ val length : t -> int
     creation. *)
 
 val format_to_string : format -> string
+
 val detect_format : ?signed:bool -> int array -> format
+(** @raise Invalid_argument if the array cannot be represented. *)
 
 (** Functions for working with big-endian 24-bits integers in bytes. *)
 
