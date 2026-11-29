@@ -59,12 +59,6 @@ typedef enum
 #define FORMAT_T_MASK 0b111
 #define FORMAT_T_BIT_LENGTH 3
 
-/** Offset of the element at index [i] of an array with format [f]. */
-static inline unsigned int format_array_index(format_t f, unsigned int i)
-{
-  return (f == FORMAT_4_BITS ? i >> 1 : f * i);
-}
-
 /** Size in bytes of an array of [len] elements with format [f]. */
 static inline unsigned int format_array_size(format_t f, unsigned int len)
 {
@@ -75,35 +69,49 @@ static inline unsigned int format_array_size(format_t f, unsigned int len)
 static inline unsigned int sized_int_array_unsigned(uint8_t const *ar,
     format_t fmt, int i)
 {
-  if (fmt == FORMAT_8_BITS)
-    return ar[i];
-  ar = ar + format_array_index(fmt, i);
-  unsigned int ar0 = ar[0];
-  if (fmt == FORMAT_4_BITS)
-    return (i & 1) ? ar0 >> 4 : ar0 & 0xF;
-  if (fmt == FORMAT_16_BITS)
-    return ((ar0 << 8) | ar[1]);
-  if (fmt == FORMAT_24_BITS)
-    return ((ar0 << 16) | (ar[1] << 8) | ar[2]);
-  return ((ar0 << 24) | ((unsigned int)ar[1] << 16) | (ar[2] << 8) | ar[3]);
+  switch (fmt)
+  {
+    case FORMAT_4_BITS:
+      uint8_t ar0 = ar[i >> 1];
+      return ((i & 1) ? ar0 >> 4 : ar0 & 0xF);
+    case FORMAT_8_BITS:
+      return ar[i];
+    case FORMAT_16_BITS:
+      ar = ar + i * 2;
+      return ((ar[0] << 8) | ar[1]);
+    case FORMAT_24_BITS:
+      ar = ar + i * 3;
+      return ((ar[0] << 16) | (ar[1] << 8) | ar[2]);
+    case FORMAT_32_BITS:
+      ar = ar + i * 4;
+      return ((ar[0] << 24) | ((unsigned int)ar[1] << 16) | (ar[2] << 8) | ar[3]);
+    default:
+      return 0;
+  }
 }
 
 /** Access the [i]th signed integer in array [ar] of format [fmt]. */
 static inline int sized_int_array_signed(uint8_t const *ar, format_t fmt, int i)
 {
-  if (fmt == FORMAT_8_BITS)
-    return (int)(int8_t)ar[i];
-  ar = ar + format_array_index(fmt, i);
-  uint8_t ar0 = ar[0];
-  if (fmt == FORMAT_4_BITS)
-    return (i & 1) ? ((int8_t)ar0) >> 4 :
-      (ar0 & 0x8) ? (int)ar0 | ~0xF : ar0 & 0x7;
-  if (fmt == FORMAT_16_BITS)
-    return ((int)((int8_t)ar0 << 8) | ar[1]);
-  if (fmt == FORMAT_24_BITS)
-    return (int)(((int8_t)ar0 << 16) | (ar[1] << 8) | ar[2]);
-  return (int32_t)(((uint32_t)ar0 << 24) | ((uint32_t)ar[1] << 16) |
-      ((uint32_t)ar[2] << 8) | ar[3]);
+  switch (fmt)
+  {
+    case FORMAT_4_BITS:
+      uint8_t ar0 = (i & 1) ? ar[i >> 1] : ar[i >> 1] << 4;
+      return ((int8_t)ar0 >> 4);
+    case FORMAT_8_BITS:
+      return (int8_t)ar[i];
+    case FORMAT_16_BITS:
+      ar = ar + i * 2;
+      return (((int8_t)ar[0] << 8) | ar[1]);
+    case FORMAT_24_BITS:
+      ar = ar + i * 3;
+      return (((int8_t)ar[0] << 16) | (ar[1] << 8) | ar[2]);
+    case FORMAT_32_BITS:
+      ar = ar + i * 4;
+      return (((int8_t)ar[0] << 24) | (ar[1] << 16) | (ar[2] << 8) | ar[3]);
+    default:
+      return 0;
+  }
 }
 
 /** BRANCHES nodes (size = 2 bytes + (1 + X + Y) * n_branches)
