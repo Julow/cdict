@@ -14,7 +14,7 @@ All integers are in big-endian order.
 */
 
 /** Incremented when the format changes. */
-#define FORMAT_VERSION 1
+#define FORMAT_VERSION 2
 
 #include <stdint.h>
 
@@ -48,51 +48,66 @@ typedef enum
 /** Format of integer arrays. All formats are big-endians. */
 typedef enum
 {
-  FORMAT_4_BITS = 1,
-  FORMAT_8_BITS = 2,
-  FORMAT_16_BITS = 4,
-  FORMAT_24_BITS = 6,
+  FORMAT_4_BITS = 0,
+  FORMAT_8_BITS = 1,
+  FORMAT_16_BITS = 2,
+  FORMAT_24_BITS = 3,
+  FORMAT_32_BITS = 4,
 } format_t;
 
 /** Mask masking every values of [format_t]. */
-#define MAX_FORMAT_T 0b111
+#define FORMAT_T_MASK 0b111
 #define FORMAT_T_BIT_LENGTH 3
 
-/** Size of an array of N elements with format F. */
-#define FORMAT_ARRAY_INDEX(F, I) (((F) * (I)) >> 1)
-#define FORMAT_ARRAY_SIZE(F, N) (((F) * (N) + 1) >> 1)
+/** Offset of the element at index [i] of an array with format [f]. */
+static inline unsigned int format_array_index(format_t f, unsigned int i)
+{
+  return (f == FORMAT_4_BITS ? i >> 1 : f * i);
+}
+
+/** Size in bytes of an array of [len] elements with format [f]. */
+static inline unsigned int format_array_size(format_t f, unsigned int len)
+{
+  return (f == FORMAT_4_BITS ? (len + 1) >> 1 : f * len);
+}
 
 /** Access the [i]th unsigned integer in array [ar] of format [fmt]. */
-static inline int sized_int_array_unsigned(uint8_t const *ar, format_t fmt, int i)
+static inline unsigned int sized_int_array_unsigned(uint8_t const *ar,
+    format_t fmt, int i)
 {
   if (fmt == FORMAT_8_BITS)
     return ar[i];
-  ar = ar + FORMAT_ARRAY_INDEX(fmt, i);
-  uint8_t ar0 = ar[0];
+  ar = ar + format_array_index(fmt, i);
+  unsigned int ar0 = ar[0];
   if (fmt == FORMAT_4_BITS)
     return (i & 1) ? ar0 >> 4 : ar0 & 0xF;
   if (fmt == FORMAT_16_BITS)
     return ((ar0 << 8) | ar[1]);
-  return (int)(unsigned)((ar0 << 16) | (ar[1] << 8) | ar[2]);
+  if (fmt == FORMAT_24_BITS)
+    return ((ar0 << 16) | (ar[1] << 8) | ar[2]);
+  return ((ar0 << 24) | ((unsigned int)ar[1] << 16) | (ar[2] << 8) | ar[3]);
 }
 
-/** Access the [i]th unsigned integer in array [ar] of format [fmt]. */
+/** Access the [i]th signed integer in array [ar] of format [fmt]. */
 static inline int sized_int_array_signed(uint8_t const *ar, format_t fmt, int i)
 {
   if (fmt == FORMAT_8_BITS)
     return (int)(int8_t)ar[i];
-  ar = ar + FORMAT_ARRAY_INDEX(fmt, i);
+  ar = ar + format_array_index(fmt, i);
   uint8_t ar0 = ar[0];
   if (fmt == FORMAT_4_BITS)
     return (i & 1) ? ((int8_t)ar0) >> 4 :
       (ar0 & 0x8) ? (int)ar0 | ~0xF : ar0 & 0x7;
   if (fmt == FORMAT_16_BITS)
     return ((int)((int8_t)ar0 << 8) | ar[1]);
-  return (int)(((int8_t)ar0 << 16) | (ar[1] << 8) | ar[2]);
+  if (fmt == FORMAT_24_BITS)
+    return (int)(((int8_t)ar0 << 16) | (ar[1] << 8) | ar[2]);
+  return (int32_t)(((uint32_t)ar0 << 24) | ((uint32_t)ar[1] << 16) |
+      ((uint32_t)ar[2] << 8) | ar[3]);
 }
 
 /** BRANCHES nodes (size = 2 bytes + (1 + X + Y) * n_branches)
-where X and Y can be 0.5, 1, 2 or 3.
+where X and Y can be 0.5, 1, 2, 3 or 4.
 
 A branching node that consumes 1 byte from the query. The branch labels are
 stored in a binary search tree.
@@ -119,10 +134,10 @@ typedef struct
   (BRANCHES_BRANCHES_FORMAT_OFFSET + FORMAT_T_BIT_LENGTH)
 
 #define BRANCHES_BRANCHES_FORMAT(B) \
-  ((format_t)(((B)->header >> BRANCHES_BRANCHES_FORMAT_OFFSET) & MAX_FORMAT_T))
+  ((format_t)(((B)->header >> BRANCHES_BRANCHES_FORMAT_OFFSET) & FORMAT_T_MASK))
 
 #define BRANCHES_NUMBERS_FORMAT(B) \
-  ((format_t)(((B)->header >> BRANCHES_NUMBERS_FORMAT_OFFSET) & MAX_FORMAT_T))
+  ((format_t)(((B)->header >> BRANCHES_NUMBERS_FORMAT_OFFSET) & FORMAT_T_MASK))
 
 /** Access a branch. */
 // TODO: Using 'inline' make the program crash
@@ -138,7 +153,7 @@ typedef struct
 {
   format_t branches_fmt = BRANCHES_BRANCHES_FORMAT(b);
   uint8_t const *ar = ((void const*)b) + (sizeof(branches_t) + b->length +
-     FORMAT_ARRAY_SIZE(branches_fmt, b->length));
+     format_array_size(branches_fmt, b->length));
   return sized_int_array_unsigned(ar, BRANCHES_NUMBERS_FORMAT(b), i);
 }
 
@@ -216,9 +231,9 @@ typedef struct
   (ALIASES_KEYS_FORMAT_OFFSET + FORMAT_T_BIT_LENGTH)
 
 #define ALIASES_KEY_FORMAT(H) \
-  (((H)->aliases_header >> ALIASES_KEYS_FORMAT_OFFSET) & MAX_FORMAT_T)
+  (((H)->aliases_header >> ALIASES_KEYS_FORMAT_OFFSET) & FORMAT_T_MASK)
 #define ALIASES_VALUES_FORMAT(H) \
-  (((H)->aliases_header >> ALIASES_VALUES_FORMAT_OFFSET) & MAX_FORMAT_T)
+  (((H)->aliases_header >> ALIASES_VALUES_FORMAT_OFFSET) & FORMAT_T_MASK)
 
 typedef struct
 {

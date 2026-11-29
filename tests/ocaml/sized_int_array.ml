@@ -88,3 +88,20 @@ let () =
   in
   assert (S.size_bytes t = 6 * 3);
   ()
+
+(** 32-bits integers *)
+
+let () =
+  let t =
+    create_and_assert S.U32
+      [| 1; 2; 0xFF; 0xFFFF; 0xFFFFFF; 0xFFFFFF - 2; 0xFFFFFF + 1 |]
+  in
+  assert (S.size_bytes t = 7 * 4);
+  ()
+
+let () =
+  let t =
+    create_and_assert S.I32 [| 1; 2; 0xFF; 0xFFFF; -1; -3; 0xFFFFFF + 1 |]
+  in
+  assert (S.size_bytes t = 7 * 4);
+  ()

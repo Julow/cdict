@@ -19,7 +19,7 @@ module Array_format = struct
     if signed then i else u
 
   let of_bits_field signed bits offset =
-    of_bits signed ((bits lsr offset) land C.c_MAX_FORMAT_T)
+    of_bits signed ((bits lsr offset) land C.c_FORMAT_T_MASK)
 
   let compare = Stdlib.compare
   let to_string = Sarray.format_to_string

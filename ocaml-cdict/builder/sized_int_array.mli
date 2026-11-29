@@ -5,7 +5,7 @@
     bits. *)
 
 (** Specifies the size and signedness of the integers encoded in the array. *)
-type format = I4 | I8 | I16 | I24 | U4 | U8 | U16 | U24
+type format = I4 | I8 | I16 | I24 | I32 | U4 | U8 | U16 | U24 | U32
 
 type t = format * bytes
 
