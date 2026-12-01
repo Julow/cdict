@@ -26,11 +26,6 @@ val output : 'a t list -> Out_channel.t -> unit
 val to_string : 'a t list -> string
 (** Like [output] but write into a string in memory. *)
 
-val stats : Format.formatter -> 'a t -> unit
-(** Print various stats for debugging and testing purposes. *)
-
-val pp : Format.formatter -> 'a t -> unit
-
 (**/**)
 
 (** Exposed for testing purposes *)
@@ -52,3 +47,4 @@ module Freq : sig
 end
 
 module Sized_int_array : module type of Sized_int_array
+module Constants : module type of Constants

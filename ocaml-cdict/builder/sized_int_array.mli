@@ -48,3 +48,13 @@ val set_int24_be : bytes -> int -> int -> unit
 val set_uint24_be : bytes -> int -> int -> unit
 val get_int24_be : bytes -> int -> int
 val get_uint24_be : bytes -> int -> int
+
+val bytes_get : bytes -> offset:int -> format -> int -> int
+(** Read an element of a sized int array embedded in bytes at a specific offset.
+    It can be misaligned. No bounds checks are done. *)
+
+val bytes_set : bytes -> offset:int -> format -> int -> int -> unit
+(** Write an element, see [bytes_get]. *)
+
+val string_get : string -> offset:int -> format -> int -> int
+(** Same as [bytes_get] over strings. *)

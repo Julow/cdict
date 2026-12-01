@@ -17,12 +17,12 @@ let get_uint24_be b i =
 
 (** Access and write functions working with indices instead of byte offsets. *)
 
-let read_uint4 b index =
-  let v = Bytes.get_uint8 b (index lsr 1) in
+let read_uint4 b off index =
+  let v = Bytes.get_uint8 b (off + (index lsr 1)) in
   if index land 1 = 1 then v lsr 4 else v land 0xF
 
-let write_uint4 b index v =
-  let index' = index lsr 1 in
+let write_uint4 b off index v =
+  let index' = off + (index lsr 1) in
   let v = v land 0xF in
   let v' = Bytes.get_uint8 b index' in
   let v =
@@ -31,29 +31,33 @@ let write_uint4 b index v =
   in
   Bytes.set_uint8 b index' v
 
-let read_int4 b index =
-  let v = read_uint4 b index in
+let read_int4 b off index =
+  let v = read_uint4 b off index in
   if v land 0x8 = 0 then v else ~-1 land lnot 0xF lor v
 
 let write_int4 = write_uint4
-let read_int16 b index = Bytes.get_int16_be b (index * 2)
-let write_int16 b index v = Bytes.set_int16_be b (index * 2) v
-let read_int24 b index = get_int24_be b (index * 3)
-let write_int24 b index v = set_int24_be b (index * 3) v
-let read_uint16 b index = Bytes.get_uint16_be b (index * 2)
-let write_uint16 b index v = Bytes.set_uint16_be b (index * 2) v
-let read_uint24 b index = get_uint24_be b (index * 3)
-let write_uint24 b index v = set_uint24_be b (index * 3) v
+let read_int8 b off index = Bytes.get_int8 b (off + index)
+let write_int8 b off index v = Bytes.set_int8 b (off + index) v
+let read_int16 b off index = Bytes.get_int16_be b (off + (index * 2))
+let write_int16 b off index v = Bytes.set_int16_be b (off + (index * 2)) v
+let read_int24 b off index = get_int24_be b (off + (index * 3))
+let write_int24 b off index v = set_int24_be b (off + (index * 3)) v
+let read_uint8 b off index = Bytes.get_uint8 b (off + index)
+let write_uint8 b off index v = Bytes.set_uint8 b (off + index) v
+let read_uint16 b off index = Bytes.get_uint16_be b (off + (index * 2))
+let write_uint16 b off index v = Bytes.set_uint16_be b (off + (index * 2)) v
+let read_uint24 b off index = get_uint24_be b (off + (index * 3))
+let write_uint24 b off index v = set_uint24_be b (off + (index * 3)) v
 let int4_array_size len = (len + 1) / 2
 
 (** Returns the [get], [set] and [array_size] functions. *)
 let format_specs = function
   | I4 -> (read_int4, write_int4, int4_array_size)
-  | I8 -> (Bytes.get_int8, Bytes.set_int8, Fun.id)
+  | I8 -> (read_int8, write_int8, Fun.id)
   | I16 -> (read_int16, write_int16, ( * ) 2)
   | I24 -> (read_int24, write_int24, ( * ) 3)
   | U4 -> (read_uint4, write_uint4, int4_array_size)
-  | U8 -> (Bytes.get_uint8, Bytes.set_uint8, Fun.id)
+  | U8 -> (read_uint8, write_uint8, Fun.id)
   | U16 -> (read_uint16, write_uint16, ( * ) 2)
   | U24 -> (read_uint24, write_uint24, ( * ) 3)
 
@@ -62,7 +66,7 @@ let mk format ar =
   let ar_len = Array.length ar in
   let b = Bytes.create (array_size ar_len) in
   for i = 0 to ar_len - 1 do
-    setf b i (Array.unsafe_get ar i)
+    setf b 0 i (Array.unsafe_get ar i)
   done;
   (format, b)
 
@@ -96,11 +100,11 @@ let mk_detect ?signed ar = mk (detect_format ?signed ar) ar
 
 let get (format, b) i =
   let get, _set, _size = format_specs format in
-  get b i
+  get b 0 i
 
 let set (format, b) i v =
   let _get, set, _size = format_specs format in
-  set b i v
+  set b 0 i v
 
 let format = fst
 let size_bytes (_, b) = Bytes.length b
@@ -122,3 +126,14 @@ let format_to_string = function
   | U8 -> "U8"
   | U16 -> "U16"
   | U24 -> "U24"
+
+let bytes_get b ~offset format i =
+  let get, _set, _size = format_specs format in
+  get b offset i
+
+let bytes_set b ~offset format i v =
+  let _get, set, _size = format_specs format in
+  set b offset i v
+
+let string_get s ~offset format i =
+  bytes_get (Bytes.unsafe_of_string s) ~offset format i
