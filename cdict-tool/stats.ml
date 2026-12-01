@@ -62,8 +62,11 @@ type stats = {
   (* Prefix nodes *)
   mutable p_count : int;
   p_lengths : Hist_int.t;
+  (* Transitions *)
+  mutable t_count : int;
+  mutable t_final : int;
   (* Avoid traversing the same node twice. *)
-  traversed : unit Htbl_int.t;
+  traversed : int Htbl_int.t;
 }
 
 let empty_stats () =
@@ -74,6 +77,8 @@ let empty_stats () =
     b_numbers_formats = Hist_format.create ();
     p_count = 0;
     p_lengths = Hist_int.create ();
+    t_count = 0;
+    t_final = 0;
     traversed = Htbl_int.create 16000;
   }
 
@@ -92,14 +97,17 @@ let get_str0 data offset =
 
 let rec traverse_nodes data parent_off ptr stats =
   let ptr' = ptr land C.mask_PTR_OFFSET_MASK in
+  let is_final = ptr land C.flag_PTR_FLAG_FINAL <> 0 in
   let off = parent_off + ptr' in
-  if Htbl_int.mem stats.traversed off then ()
-  else (
-    Htbl_int.replace stats.traversed off ();
+  stats.t_count <- stats.t_count + 1;
+  if is_final then stats.t_final <- stats.t_final + 1;
+  let traversed = try Htbl_int.find stats.traversed off with Not_found -> 0 in
+  Htbl_int.replace stats.traversed off (traversed + 1);
+  if traversed = 0 then
     let header = get_uint8 data off 0 in
     if header land C.mask_NODE_KIND_MASK = C.tag_BRANCHES then
       traverse_branches data off header stats
-    else traverse_prefix data off header stats)
+    else traverse_prefix data off header stats
 
 and traverse_branches data off header stats =
   let length = get_uint8 data off O.branches_t_length in
@@ -152,8 +160,12 @@ let stats_dict data off ppf =
      Numbers format:@ %a@]@,"
     stats.b_count Hist_int.pp stats.b_lengths Hist_format.pp stats.b_formats
     Hist_format.pp stats.b_numbers_formats;
-  fpf ppf "@[<v 2>Prefix: %d@,Lengths:@ %a@]" stats.p_count Hist_int.pp
-    stats.p_lengths
+  fpf ppf "@[<v 2>Prefix: %d@,Lengths:@ %a@]@," stats.p_count Hist_int.pp
+    stats.p_lengths;
+  let hist_traversed = Hist_int.create () in
+  Htbl_int.iter (fun _ c -> Hist_int.count hist_traversed c) stats.traversed;
+  fpf ppf "@[<v 2>Transitions: %d@,Final: %d@,References:@ %a@]" stats.t_count
+    stats.t_final Hist_int.pp hist_traversed
 
 let check_magic data =
   if not (String.starts_with ~prefix:C.c_HEADER_MAGIC data) then
