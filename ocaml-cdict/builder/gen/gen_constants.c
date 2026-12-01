@@ -41,6 +41,7 @@ int main()
   VAL(c_, ALIASES_VALUES_FORMAT_OFFSET);
   VAL_STR(c_, HEADER_MAGIC);
   VAL(mask_, PTR_OFFSET_MASK);
+  VAL(mask_, NODE_KIND_MASK);
   VAL(flag_, PTR_FLAG_FINAL);
   VAL(tag_, BRANCHES);
   VAL(tag_, PREFIX);

@@ -14,6 +14,10 @@ let arg_input_dictionaries =
   let doc = "Input files." in
   Arg.(non_empty & pos_all t [] & info ~doc [])
 
+let arg_dict =
+  let doc = "Dictionary to query." in
+  Arg.(required & pos 0 (some file) None & info ~doc ~docv:"DICT" [])
+
 let cmd_build =
   let arg_output =
     let doc = "Output file." in
@@ -77,10 +81,6 @@ let cmd_query =
     in
     Arg.(value & opt (some file) None & info ~doc [ "s"; "subst-file" ])
   in
-  let arg_dict =
-    let doc = "Dictionary to query." in
-    Arg.(required & pos 0 (some file) None & info ~doc ~docv:"DICT" [])
-  in
   let arg_queries =
     let doc = "Words to look for in the dictionary." in
     Arg.(value & pos_right 0 string [] & info ~doc ~docv:"WORDS" [])
@@ -97,8 +97,8 @@ let cmd_query =
   Cmd.(v (info "query" ~doc)) term
 
 let cmd_stats =
-  let term = Term.(const Stats.main $ arg_input_dictionaries) in
-  let doc = "Build a dictionary and print stats about its structure." in
+  let term = Term.(const Stats.main $ arg_dict) in
+  let doc = "Print stats about a directory structure." in
   Cmd.(v (info "stats" ~doc)) term
 
 let cmd_format_version =
