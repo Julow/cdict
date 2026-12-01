@@ -12,6 +12,7 @@ module Array_format = struct
       (C.c_FORMAT_8_BITS, (I8, U8));
       (C.c_FORMAT_16_BITS, (I16, U16));
       (C.c_FORMAT_24_BITS, (I24, U24));
+      (C.c_FORMAT_32_BITS, (I32, U32));
     ]
 
   let of_bits signed bits =
