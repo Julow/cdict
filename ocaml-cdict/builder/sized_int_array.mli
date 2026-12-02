@@ -30,8 +30,9 @@ val get : t -> int -> int
 (** [get t i] returns the [i]th integer in the array [t]. *)
 
 val set : t -> int -> int -> unit
-(** [set t i v] sets the [i]th integer in the array [t] to [v]. The value of [v]
-    is truncated if it doesn't fit the array's format. *)
+(** [set t i v] sets the [i]th integer in the array [t] to [v].
+
+    @raise Invalid_argument if [v] doesn't fit the array's format. *)
 
 val format : t -> format
 
@@ -54,6 +55,12 @@ val set_int24_be : bytes -> int -> int -> unit
 val set_uint24_be : bytes -> int -> int -> unit
 val get_int24_be : bytes -> int -> int
 val get_uint24_be : bytes -> int -> int
+
+(** Functions for working with integer. *)
+
+val check_bounds : format -> int -> unit
+(** @raise Invalid_argument
+      if the given value cannot be represented in the given format. *)
 
 val bytes_get : bytes -> offset:int -> format -> int -> int
 (** Read an element of a sized int array embedded in bytes at a specific offset.

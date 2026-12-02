@@ -238,11 +238,15 @@ module Buf = struct
 
   module Open = struct
     let w_int32 b node_off off i =
+      Sized_int_array.check_bounds I32 i;
       Bytes.set_int32_be b.b (node_off + off) (Int32.of_int i)
 
-    let w_uint8 b node_off off i = Bytes.set_uint8 b.b (node_off + off) i
+    let w_uint8 b node_off off i =
+      Sized_int_array.check_bounds U8 i;
+      Bytes.set_uint8 b.b (node_off + off) i
 
     let w_int24 b node_off off i =
+      Sized_int_array.check_bounds I24 i;
       Sized_int_array.set_int24_be b.b (node_off + off) i
 
     (* let w_bzero b node_off off len = Bytes.fill b.b (node_off + off) len '\000' *)

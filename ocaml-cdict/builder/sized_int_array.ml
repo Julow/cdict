@@ -1,6 +1,18 @@
 type format = I4 | I8 | I16 | I24 | I32 | U4 | U8 | U16 | U24 | U32
 type t = format * bytes
 
+let format_to_string = function
+  | I4 -> "I4"
+  | I8 -> "I8"
+  | I16 -> "I16"
+  | I24 -> "I24"
+  | I32 -> "I32"
+  | U4 -> "U4"
+  | U8 -> "U8"
+  | U16 -> "U16"
+  | U24 -> "U24"
+  | U32 -> "U32"
+
 let set_int24_be b i v =
   Bytes.set_int16_be b i (v asr 8);
   Bytes.set_uint8 b (i + 2) (v land 0xFF)
@@ -74,21 +86,21 @@ let read_uint32 b off index =
 let write_uint32 b off index v =
   Bytes.set_int32_be b (off + (index * 4)) (Int32.of_int v)
 
-(** Returns the [get], [set] and [array_size] functions. *)
+(** Returns the [get], [set] and [array_size] functions and the bounds *)
 let format_specs = function
-  | I4 -> (read_int4, write_int4, int4_array_size)
-  | I8 -> (read_int8, write_int8, Fun.id)
-  | I16 -> (read_int16, write_int16, ( * ) 2)
-  | I24 -> (read_int24, write_int24, ( * ) 3)
-  | I32 -> (read_int32, write_int32, ( * ) 4)
-  | U4 -> (read_uint4, write_uint4, int4_array_size)
-  | U8 -> (read_uint8, write_uint8, Fun.id)
-  | U16 -> (read_uint16, write_uint16, ( * ) 2)
-  | U24 -> (read_uint24, write_uint24, ( * ) 3)
-  | U32 -> (read_uint32, write_uint32, ( * ) 4)
+  | I4 -> (read_int4, write_int4, int4_array_size, -0x8, 0x7)
+  | I8 -> (read_int8, write_int8, Fun.id, -0x80, 0x7F)
+  | I16 -> (read_int16, write_int16, ( * ) 2, -0x8000, 0x7FFF)
+  | I24 -> (read_int24, write_int24, ( * ) 3, -0x800000, 0x7FFFFF)
+  | I32 -> (read_int32, write_int32, ( * ) 4, -0x80000000, 0x7FFFFFFF)
+  | U4 -> (read_uint4, write_uint4, int4_array_size, 0, 0xF)
+  | U8 -> (read_uint8, write_uint8, Fun.id, 0, 0xFF)
+  | U16 -> (read_uint16, write_uint16, ( * ) 2, 0, 0xFFFF)
+  | U24 -> (read_uint24, write_uint24, ( * ) 3, 0, 0xFFFFFF)
+  | U32 -> (read_uint32, write_uint32, ( * ) 4, 0, 0xFFFFFFFF)
 
 let mk format ar =
-  let _get, setf, array_size = format_specs format in
+  let _get, setf, array_size, _min, _max = format_specs format in
   let ar_len = Array.length ar in
   let b = Bytes.create (array_size ar_len) in
   for i = 0 to ar_len - 1 do
@@ -131,12 +143,19 @@ let detect_format ?signed ar =
 
 let mk_detect ?signed ar = mk (detect_format ?signed ar) ar
 
+let check_bounds' format min max v =
+  if v < min || v > max then
+    invalid_arg
+      (Printf.sprintf "Sized_int_array: %d doesn't fit in format %s" v
+         (format_to_string format))
+
 let get (format, b) i =
-  let get, _set, _size = format_specs format in
+  let get, _set, _size, _min, _max = format_specs format in
   get b 0 i
 
 let set (format, b) i v =
-  let _get, set, _size = format_specs format in
+  let _get, set, _size, min, max = format_specs format in
+  check_bounds' format min max v;
   set b 0 i v
 
 let format = fst
@@ -151,24 +170,17 @@ let length (format, b) =
   | I24 | U24 -> l / 3
   | I32 | U32 -> l / 4
 
-let format_to_string = function
-  | I4 -> "I4"
-  | I8 -> "I8"
-  | I16 -> "I16"
-  | I24 -> "I24"
-  | I32 -> "I32"
-  | U4 -> "U4"
-  | U8 -> "U8"
-  | U16 -> "U16"
-  | U24 -> "U24"
-  | U32 -> "U32"
+let check_bounds format v =
+  let _get, _set, _size, min, max = format_specs format in
+  check_bounds' format min max v
 
 let bytes_get b ~offset format i =
-  let get, _set, _size = format_specs format in
+  let get, _set, _size, _min, _max = format_specs format in
   get b offset i
 
 let bytes_set b ~offset format i v =
-  let _get, set, _size = format_specs format in
+  let _get, set, _size, min, max = format_specs format in
+  check_bounds' format min max v;
   set b offset i v
 
 let string_get s ~offset format i =
