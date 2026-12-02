@@ -54,8 +54,7 @@ module Optimized = struct
   open Dfa
 
   let rec fold_prefix dfa prefix next final =
-    (* The maximum prefix length is [C.c_MAX_PTR_NUMBER] because it is encoded
-       in the number field. *)
+    (* The maximum prefix length is [C.c_PREFIX_MAX_LENGTH]. *)
     if final || String.length prefix >= C.c_PREFIX_MAX_LENGTH then
       (prefix, next, final)
     else
@@ -310,6 +309,15 @@ module Writer = struct
     | I24 | U24 -> C.c_FORMAT_24_BITS
     | I32 | U32 -> C.c_FORMAT_32_BITS
 
+  (** Encode the 'next_ptr' field of a prefix node as a 1 element array. *)
+  let encode_next_ptr ptr =
+    let format =
+      match Sized_int_array.detect_format ~signed:true [| ptr |] with
+      | I4 -> Sized_int_array.I8
+      | f -> f
+    in
+    Sized_int_array.mk format [| ptr |]
+
   let rec write_node seen b nodes { Optimized.final; next } =
     let offset =
       match Seen.find_opt next !seen with
@@ -327,14 +335,24 @@ module Writer = struct
     Ptr.v ~final offset
 
   and write_prefix_node seen b nodes p next =
-    let len = String.length p in
-    let off = alloc b (S.prefix_t + len) in
+    (* Like for branches nodes, write the next node before, to compress the
+       'next_ptr' field according to the needs. *)
     let next_ptr = write_node seen b nodes next in
-    let next_ptr = Ptr.encode ~node_off:off next_ptr in
-    let header = (len lsl C.c_PREFIX_LENGTH_OFFSET) lor C.tag_PREFIX in
+    let off = alloc b 0 in
+    let next_ptr = encode_next_ptr (Ptr.encode ~node_off:off next_ptr) in
+    let next_ptr_format = format_t_of_array next_ptr in
+    let len = String.length p in
+    let prefix_start_off = S.prefix_t + Sized_int_array.size_bytes next_ptr in
+    let header =
+      (len lsl C.c_PREFIX_LENGTH_OFFSET)
+      lor (next_ptr_format lsl C.c_PREFIX_NEXT_PTR_FORMAT_OFFSET)
+      lor C.tag_PREFIX
+    in
+    let off' = alloc b (prefix_start_off + len) in
+    assert (off = off');
     w_uint8 b off O.prefix_t_header header;
-    w_int32 b off O.prefix_t_next_ptr next_ptr;
-    w_str b off O.prefix_t_prefix p;
+    w_bytes b off O.prefix_t_next_ptr (snd next_ptr);
+    w_str b off prefix_start_off p;
     off
 
   and write_branches_node seen b nodes { labels; branches; numbers } =

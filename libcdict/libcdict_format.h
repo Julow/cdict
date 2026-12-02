@@ -14,7 +14,7 @@ All integers are in big-endian order.
 */
 
 /** Incremented when the format changes. */
-#define FORMAT_VERSION 2
+#define FORMAT_VERSION 3
 
 #include <stdint.h>
 
@@ -163,7 +163,8 @@ typedef struct
   return sized_int_array_unsigned(ar, BRANCHES_NUMBERS_FORMAT(b), i);
 }
 
-/** PREFIX nodes (size = 4 bytes + prefix length)
+/** PREFIX nodes (size = 1 byte + X + prefix length)
+where X can be 1, 2, 3 or 4.
 
 A node consuming a prefix of the query, which can have a size from 1 to
 PREFIX_MAX_LENGTH.
@@ -173,16 +174,29 @@ The length cannot be 0.
 
 typedef struct
 {
-  uint8_t header; /** Length and node kind. */
-  uint8_t next_ptr[4]; /** 32-bits big-endian signed integer. */
-  uchar prefix[];
+  uint8_t header; /** Length, 'next_ptr' format and node kind. */
+  uint8_t next_ptr[]; /** Use [PREFIX_NEXT_PTR(P)] to access. */
+  // uchar prefix[]; /** Use [PREFIX_PREFIX(P)] to access. */
 } prefix_t;
 
-#define PREFIX_LENGTH_OFFSET NODE_KIND_BIT_LENGTH
+#define PREFIX_NEXT_PTR_FORMAT_OFFSET NODE_KIND_BIT_LENGTH
+#define PREFIX_LENGTH_OFFSET (PREFIX_NEXT_PTR_FORMAT_OFFSET + FORMAT_T_BIT_LENGTH)
 #define PREFIX_MAX_LENGTH ((int)(uint8_t)(0xFFu >> PREFIX_LENGTH_OFFSET))
 
 /** Length of the [prefix] array. */
 #define PREFIX_LENGTH(P) ((P)->header >> PREFIX_LENGTH_OFFSET)
+
+/** Format of the [next_ptr] field. */
+#define PREFIX_NEXT_PTR_FORMAT(P)             \
+  ((format_t)(((P)->header >> PREFIX_NEXT_PTR_FORMAT_OFFSET) & FORMAT_T_MASK))
+
+/** Access the [next_ptr] field. */
+#define PREFIX_NEXT_PTR(P) \
+  sized_int_array_signed((P)->next_ptr, PREFIX_NEXT_PTR_FORMAT(P), 0)
+
+/** Access the [prefix] array. */
+#define PREFIX_PREFIX(P) \
+  ((uchar const*)((P)->next_ptr + PREFIX_NEXT_PTR_FORMAT(P)))
 
 /** Prefix pointer
 
