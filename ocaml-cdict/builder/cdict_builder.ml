@@ -237,7 +237,9 @@ module Buf = struct
   let output out_chan b = Out_channel.output out_chan b.b 0 b.end_
 
   module Open = struct
-    let w_int32 b node_off off i = Bytes.set_int32_be b.b (node_off + off) i
+    let w_int32 b node_off off i =
+      Bytes.set_int32_be b.b (node_off + off) (Int32.of_int i)
+
     let w_uint8 b node_off off i = Bytes.set_uint8 b.b (node_off + off) i
 
     let w_int24 b node_off off i =
@@ -325,7 +327,7 @@ module Writer = struct
     let next_ptr = Ptr.encode ~node_off:off next_ptr in
     let header = (len lsl C.c_PREFIX_LENGTH_OFFSET) lor C.tag_PREFIX in
     w_uint8 b off O.prefix_t_header header;
-    w_int24 b off O.prefix_t_next_ptr next_ptr;
+    w_int32 b off O.prefix_t_next_ptr next_ptr;
     w_str b off O.prefix_t_prefix p;
     off
 
@@ -369,9 +371,8 @@ module Writer = struct
     w_bytes b values_off 0 (snd values);
     w_uint8 b dheader_off O.dict_header_t_aliases_header header;
     w_int24 b dheader_off O.dict_header_t_aliases_length length;
-    w_int32 b dheader_off O.dict_header_t_aliases_keys (Int32.of_int keys_off);
-    w_int32 b dheader_off O.dict_header_t_aliases_values
-      (Int32.of_int values_off)
+    w_int32 b dheader_off O.dict_header_t_aliases_keys keys_off;
+    w_int32 b dheader_off O.dict_header_t_aliases_values values_off
 
   (** Write [dict_header_t] fields to [dheader_off]. *)
   let write_tree b dheader_off { name; dfa = nodes, root_id; freq; aliases } =
@@ -382,9 +383,9 @@ module Writer = struct
     let freq_off = alloc b (Freq.size freq) in
     let name_off = alloc b (String.length name + 1) in
     write_aliases b dheader_off aliases;
-    w_int32 b dheader_off O.dict_header_t_name_off (Int32.of_int name_off);
-    w_int32 b dheader_off O.dict_header_t_root_ptr (Int32.of_int root_ptr);
-    w_int32 b dheader_off O.dict_header_t_freq_off (Int32.of_int freq_off);
+    w_int32 b dheader_off O.dict_header_t_name_off name_off;
+    w_int32 b dheader_off O.dict_header_t_root_ptr root_ptr;
+    w_int32 b dheader_off O.dict_header_t_freq_off freq_off;
     w_str b freq_off 0 (freq :> string);
     w_str b name_off 0 name;
     w_uint8 b name_off (String.length name) 0

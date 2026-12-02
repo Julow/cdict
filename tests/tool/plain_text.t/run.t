@@ -8,7 +8,7 @@
   Done.
 
   $ ls -sh dict
-  60K dict
+  64K dict
 
 TODO: Some words are not found back due to some encoding issues.
 

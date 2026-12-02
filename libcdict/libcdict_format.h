@@ -176,7 +176,7 @@ The length cannot be 0.
 typedef struct
 {
   uint8_t header; /** Length and node kind. */
-  uint8_t next_ptr[3]; /** 24-bits big-endian signed integer. */
+  uint8_t next_ptr[4]; /** 32-bits big-endian signed integer. */
   uchar prefix[];
 } prefix_t;
 

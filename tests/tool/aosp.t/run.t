@@ -4,7 +4,7 @@
   Done.
 
   $ ls -sh dict
-  60K dict
+  64K dict
 
   $ cdict-tool query dict type module function value match
   found: "type" freq=12 index=7526
@@ -140,7 +140,7 @@ Prefix search:
 Stats:
 
   $ cdict-tool stats dict
-  Size: 59300 bytes
+  Size: 61688 bytes
   Dictionaries: 1
   - Dictionary "main"
     Aliases: 0
@@ -154,14 +154,16 @@ Stats:
       | 19: 4    | 20: 1    | 21: 4    | 22: 3    | 23: 1    | 24: 3   
       | 25: 1    | 26: 1    | 27: 1    | 68: 1    |
       Branches format:
-      | I8: 458  | I16: 1187 | I24: 617  |
+      | I8: 456  | I16: 1135 | I24: 671  |
       Numbers format:
-      | U8: 458  | U16: 1187 | U24: 617  |
+      | U8: 456  | U16: 1135 | U24: 671  |
     Prefix: 2523
       Lengths:
       |  1: 550  |  2: 523  |  3: 505  |  4: 358  |  5: 246  |  6: 145 
       |  7: 88   |  8: 54   |  9: 17   | 10: 22   | 11: 5    | 12: 1   
       | 13: 4    | 15: 1    | 17: 1    | 19: 1    | 27: 1    | 61: 1    |
+      next_ptr format:
+      |  8: 661  | 16: 1270 | 24: 592  |
     Transitions: 10121
       Final: 4142
       References:
