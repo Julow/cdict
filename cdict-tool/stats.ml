@@ -12,6 +12,7 @@ module Array_format = struct
       (C.c_FORMAT_8_BITS, (I8, U8));
       (C.c_FORMAT_16_BITS, (I16, U16));
       (C.c_FORMAT_24_BITS, (I24, U24));
+      (C.c_FORMAT_32_BITS, (I32, U32));
     ]
 
   let of_bits signed bits =
@@ -19,7 +20,7 @@ module Array_format = struct
     if signed then i else u
 
   let of_bits_field signed bits offset =
-    of_bits signed ((bits lsr offset) land C.c_MAX_FORMAT_T)
+    of_bits signed ((bits lsr offset) land C.c_FORMAT_T_MASK)
 
   let compare = Stdlib.compare
   let to_string = Sarray.format_to_string
@@ -62,6 +63,7 @@ type stats = {
   (* Prefix nodes *)
   mutable p_count : int;
   p_lengths : Hist_int.t;
+  p_next_ptr_format : Hist_int.t;
   (* Transitions *)
   mutable t_count : int;
   mutable t_final : int;
@@ -77,6 +79,7 @@ let empty_stats () =
     b_numbers_formats = Hist_format.create ();
     p_count = 0;
     p_lengths = Hist_int.create ();
+    p_next_ptr_format = Hist_int.create ();
     t_count = 0;
     t_final = 0;
     traversed = Htbl_int.create 16000;
@@ -85,11 +88,18 @@ let empty_stats () =
 let get_uint8 data offset field = String.get_uint8 data (offset + field)
 let () = assert (Sys.word_size = 64)
 
-let get_int24 data offset field =
-  Sarray.get_int24_be (Bytes.unsafe_of_string data) (offset + field)
+(* let get_int24 data offset field = *)
+(*   Sarray.get_int24_be (Bytes.unsafe_of_string data) (offset + field) *)
 
 let get_int32 data offset field =
   Int32.to_int (String.get_int32_be data (offset + field))
+
+(* Format that count fit [n]. *)
+let int_format n =
+  if n >= -0x80 && n < 0x80 then 8
+  else if n >= -0x8000 && n < 0x8000 then 16
+  else if n >= -0x800000 && n < 0x800000 then 24
+  else 32
 
 let get_str0 data offset =
   let ends = String.index_from data offset '\x00' in
@@ -129,9 +139,10 @@ and traverse_branches data off header stats =
 
 and traverse_prefix data off header stats =
   let length = header lsr C.c_PREFIX_LENGTH_OFFSET in
-  let next_ptr = get_int24 data off O.prefix_t_next_ptr in
+  let next_ptr = get_int32 data off O.prefix_t_next_ptr in
   stats.p_count <- stats.p_count + 1;
   Hist_int.count stats.p_lengths length;
+  Hist_int.count stats.p_next_ptr_format (int_format next_ptr);
   traverse_nodes data off next_ptr stats
 
 let stats_dict data off ppf =
@@ -160,8 +171,9 @@ let stats_dict data off ppf =
      Numbers format:@ %a@]@,"
     stats.b_count Hist_int.pp stats.b_lengths Hist_format.pp stats.b_formats
     Hist_format.pp stats.b_numbers_formats;
-  fpf ppf "@[<v 2>Prefix: %d@,Lengths:@ %a@]@," stats.p_count Hist_int.pp
-    stats.p_lengths;
+  fpf ppf "@[<v 2>Prefix: %d@,Lengths:@ %a@,next_ptr format:@ %a@]@,"
+    stats.p_count Hist_int.pp stats.p_lengths Hist_int.pp
+    stats.p_next_ptr_format;
   let hist_traversed = Hist_int.create () in
   Htbl_int.iter (fun _ c -> Hist_int.count hist_traversed c) stats.traversed;
   fpf ppf "@[<v 2>Transitions: %d@,Final: %d@,References:@ %a@]" stats.t_count
