@@ -2,8 +2,6 @@
   Parsing "words.combined"
   Built dictionary "main" (8 words)
   Done.
-  $ ls -sh dict
-  4.0K dict
 
   $ cdict-tool query dict sourire heureux smiley joie haha 😀
   found: "\240\159\152\128" freq=0 index=9
