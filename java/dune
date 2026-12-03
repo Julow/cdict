@@ -3,6 +3,7 @@
   (dir classes)
   (dir gen_interfaces))
  (package cdict-java)
+ (enabled_if %{bin-available:javac})
  (action
   (run javac -d classes -h gen_interfaces %{dep:juloo.cdict/Cdict.java})))
 
@@ -11,6 +12,7 @@
  (deps
   (source_tree jni)
   ../libcdict/libcdict.h)
+ (enabled_if %{bin-available:javac})
  (action
   (run
    %{cc}
@@ -31,6 +33,7 @@
 (rule
  (target cdict_java.jar)
  (deps classes)
+ (enabled_if %{bin-available:javac})
  (action
   (run jar -cf %{target} -C classes/ .)))
 
@@ -45,6 +48,7 @@
   (deps
    (:intfs
     (glob_files ../gen_interfaces/*)))
+  (enabled_if %{bin-available:javac})
   (action
    (with-stdout-to
     juloo_cdict.h

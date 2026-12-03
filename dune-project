@@ -40,4 +40,5 @@
  (name cdict-java)
  (synopsis "Internal package")
  (allow_empty)
- (depends cdict conf-openjdk))
+ (depends cdict)
+ (depopts conf-openjdk))
