@@ -28,7 +28,15 @@
 (package
  (name cdict-tool)
  (synopsis "Compiles dictionaries for the cdict library")
- (depends cmdliner menhir cdict astring bytesrw jsont re))
+ (depends
+  cmdliner
+  (menhir
+   (>= 20230415))
+  cdict
+  astring
+  bytesrw
+  jsont
+  re))
 
 (package
  (name dfa)
