@@ -12,7 +12,8 @@
 typedef struct
 {
   char const *name;
-  void const *root_node;
+  char const *data;
+  int root_ptr; /** Root node, may be null. */
   uint8_t const *freq;
   uint8_t aliases_header;
   int aliases_length;

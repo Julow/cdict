@@ -10,11 +10,13 @@ Transitions are made of:
 - a number, used to compute the word index and
 - a final flag, that signals that we reached the end of a word.
 
+Pointers can be null.
+
 All integers are in big-endian order.
 */
 
 /** Incremented when the format changes. */
-#define FORMAT_VERSION 3
+#define FORMAT_VERSION 4
 
 #include <stdint.h>
 
@@ -40,6 +42,9 @@ typedef enum
 #define PTR_OFFSET_MASK (~PTR_FLAG_FINAL)
 
 #define PTR_IS_FINAL(PTR) (bool)((PTR) & PTR_FLAG_FINAL)
+#define PTR_IS_NULL(PTR) (((PTR) & PTR_OFFSET_MASK) == 0)
+
+/** [PTR] must not be null. */
 #define PTR_NODE(PTR, PARENT_NODE) \
   ((void const*)((char const*)(PARENT_NODE) + ((int)(PTR) & PTR_OFFSET_MASK)))
 
@@ -120,7 +125,7 @@ stored in a binary search tree.
 First search for the current byte prefix into 'labels' then lookup the
 corresponding pointer in 'branches' and number in 'numbers'
 
-Branches are not NULL and there is no padding within the node.
+Branches can be null. There is no padding within the node.
 */
 
 typedef struct
@@ -197,19 +202,6 @@ typedef struct
 /** Access the [prefix] array. */
 #define PREFIX_PREFIX(P) \
   ((uchar const*)((P)->next_ptr + PREFIX_NEXT_PTR_FORMAT(P)))
-
-/** Prefix pointer
-
-This is a pointer to a node, with the final flag embedded.
-It is exposed in 'cdict_result_t' but not used outside of the library.
-'prefix_ptr' can be NULL.
-*/
-
-#define PREFIX_PTR_PARENT(P) ((void const*)((P) & PTR_OFFSET_MASK))
-#define PREFIX_PTR_PTR(P) ((int)((P) & ~PTR_OFFSET_MASK))
-#define PREFIX_PTR_IS_FINAL(P) PTR_IS_FINAL(P)
-#define PREFIX_PTR(PTR, PARENT_NODE) \
-  (((intptr_t)(PARENT_NODE)) + (int)(PTR))
 
 /** Dictionary header (size = 8 bytes)
 
