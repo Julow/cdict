@@ -22,7 +22,7 @@
  (synopsis "Compact dictionary partially written in C for spell checking")
  (depends
   (ocaml
-   (>= 5.2))
+   (>= 5.3))
   dfa))
 
 (package
