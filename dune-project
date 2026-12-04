@@ -29,7 +29,8 @@
  (name cdict-tool)
  (synopsis "Compiles dictionaries for the cdict library")
  (depends
-  cmdliner
+  (cmdliner
+   (>= 2.0.0))
   (menhir
    (>= 20230415))
   cdict
