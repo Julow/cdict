@@ -96,12 +96,13 @@ value cdict_freq_ocaml(value dict, value index)
   CAMLreturn(Val_int(cdict_freq(CDICT_VAL(dict), Int_val(index))));
 }
 
+#define WORD_MAX_LEN 256
+
 value cdict_word_ocaml(value dict, value index)
 {
   CAMLparam2(dict, index);
-  int const max_len = 256;
-  char dst[max_len + 1];
-  int len = cdict_word(CDICT_VAL(dict), Int_val(index), dst, max_len);
+  char dst[WORD_MAX_LEN + 1];
+  int len = cdict_word(CDICT_VAL(dict), Int_val(index), dst, WORD_MAX_LEN);
   dst[len] = '\0';
   CAMLreturn(caml_copy_string(dst));
 }

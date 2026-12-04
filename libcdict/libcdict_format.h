@@ -72,8 +72,7 @@ static inline unsigned int sized_int_array_unsigned(uint8_t const *ar,
   switch (fmt)
   {
     case FORMAT_4_BITS:
-      uint8_t ar0 = ar[i >> 1];
-      return ((i & 1) ? ar0 >> 4 : ar0 & 0xF);
+      return ((i & 1) ? ar[i >> 1] >> 4 : ar[i >> 1] & 0xF);
     case FORMAT_8_BITS:
       return ar[i];
     case FORMAT_16_BITS:
@@ -96,8 +95,7 @@ static inline int sized_int_array_signed(uint8_t const *ar, format_t fmt, int i)
   switch (fmt)
   {
     case FORMAT_4_BITS:
-      uint8_t ar0 = (i & 1) ? ar[i >> 1] : ar[i >> 1] << 4;
-      return ((int8_t)ar0 >> 4);
+      return ((int8_t)((i & 1) ? ar[i >> 1] : ar[i >> 1] << 4) >> 4);
     case FORMAT_8_BITS:
       return (int8_t)ar[i];
     case FORMAT_16_BITS:
