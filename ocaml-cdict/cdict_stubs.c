@@ -52,7 +52,7 @@ value cdict_of_string_ocaml(value str)
   int s_len = caml_string_length(str);
   vheader = caml_alloc_custom_mem(&cdict_t_ops, sizeof(cdict_header_t) + s_len, 0);
   cdict_header_t *header = Data_custom_val(vheader);
-  void *data = ((void*)header) + sizeof(cdict_header_t);
+  void *data = ((char*)header) + sizeof(cdict_header_t);
   memcpy(data, String_val(str), s_len);
   cdict_cnstr_result_t r = cdict_of_string(data, s_len, header);
   if (r != CDICT_OK)
@@ -96,12 +96,13 @@ value cdict_freq_ocaml(value dict, value index)
   CAMLreturn(Val_int(cdict_freq(CDICT_VAL(dict), Int_val(index))));
 }
 
+#define WORD_MAX_LEN 256
+
 value cdict_word_ocaml(value dict, value index)
 {
   CAMLparam2(dict, index);
-  int const max_len = 256;
-  char dst[max_len + 1];
-  int len = cdict_word(CDICT_VAL(dict), Int_val(index), dst, max_len);
+  char dst[WORD_MAX_LEN + 1];
+  int len = cdict_word(CDICT_VAL(dict), Int_val(index), dst, WORD_MAX_LEN);
   dst[len] = '\0';
   CAMLreturn(caml_copy_string(dst));
 }

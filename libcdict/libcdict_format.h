@@ -41,7 +41,7 @@ typedef enum
 
 #define PTR_IS_FINAL(PTR) (bool)((PTR) & PTR_FLAG_FINAL)
 #define PTR_NODE(PTR, PARENT_NODE) \
-  (((void const*)(PARENT_NODE)) + (((int)(PTR)) & PTR_OFFSET_MASK))
+  ((void const*)((char const*)(PARENT_NODE) + ((int)(PTR) & PTR_OFFSET_MASK)))
 
 /** Sized integer arrays. */
 
@@ -72,8 +72,7 @@ static inline unsigned int sized_int_array_unsigned(uint8_t const *ar,
   switch (fmt)
   {
     case FORMAT_4_BITS:
-      uint8_t ar0 = ar[i >> 1];
-      return ((i & 1) ? ar0 >> 4 : ar0 & 0xF);
+      return ((i & 1) ? ar[i >> 1] >> 4 : ar[i >> 1] & 0xF);
     case FORMAT_8_BITS:
       return ar[i];
     case FORMAT_16_BITS:
@@ -96,8 +95,7 @@ static inline int sized_int_array_signed(uint8_t const *ar, format_t fmt, int i)
   switch (fmt)
   {
     case FORMAT_4_BITS:
-      uint8_t ar0 = (i & 1) ? ar[i >> 1] : ar[i >> 1] << 4;
-      return ((int8_t)ar0 >> 4);
+      return ((int8_t)((i & 1) ? ar[i >> 1] : ar[i >> 1] << 4) >> 4);
     case FORMAT_8_BITS:
       return (int8_t)ar[i];
     case FORMAT_16_BITS:
@@ -152,7 +150,7 @@ typedef struct
 [[maybe_unused]] static int branch(branches_t const *b, int i)
 {
   format_t fmt = BRANCHES_BRANCHES_FORMAT(b);
-  uint8_t const *ar = ((void const*)b) + (sizeof(branches_t) + b->length);
+  uint8_t const *ar = ((uint8_t const*)b) + (sizeof(branches_t) + b->length);
   return sized_int_array_signed(ar, fmt, i);
 }
 
@@ -160,7 +158,7 @@ typedef struct
 [[maybe_unused]] static unsigned int branch_number(branches_t const *b, int i)
 {
   format_t branches_fmt = BRANCHES_BRANCHES_FORMAT(b);
-  uint8_t const *ar = ((void const*)b) + (sizeof(branches_t) + b->length +
+  uint8_t const *ar = ((uint8_t const*)b) + (sizeof(branches_t) + b->length +
      format_array_size(branches_fmt, b->length));
   return sized_int_array_unsigned(ar, BRANCHES_NUMBERS_FORMAT(b), i);
 }

@@ -19,6 +19,8 @@
    -o
    %{target}
    -shared
+   -std=c2x
+   -Wpedantic
    -I
    %{env:JAVA_HOME=/usr/lib/jvm/default-java}/include
    -I
