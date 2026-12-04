@@ -143,9 +143,9 @@ static void find_ends(intptr_t prefix_ptr, int index, bool found,
 static void cdict_find_prefix(prefix_t const *node,
     char const *word, char const *end, int index, cdict_result_t *result)
 {
-  uchar const *prefix = node->prefix;
+  uchar const *prefix = PREFIX_PREFIX(node);
   uchar const *prefix_end = prefix + PREFIX_LENGTH(node);
-  int next_ptr = decode_int32(node->next_ptr);
+  int next_ptr = PREFIX_NEXT_PTR(node);
   while (true)
   {
     uchar c = *word++;
@@ -249,12 +249,12 @@ static int cdict_word_prefix(prefix_t const *p, int index,
     char *dst, int dsti, int max_len)
 {
   int end = dsti + PREFIX_LENGTH(p);
-  uchar const *prefix = p->prefix;
+  uchar const *prefix = PREFIX_PREFIX(p);
   if (end > max_len)
     end = max_len;
   while (dsti < end)
     dst[dsti++] = *(prefix++);
-  return cdict_word_node(p, decode_int32(p->next_ptr), index, dst, end, max_len);
+  return cdict_word_node(p, PREFIX_NEXT_PTR(p), index, dst, end, max_len);
 }
 
 static int cdict_word_node(void const *parent_node, int ptr, int index,
@@ -417,8 +417,7 @@ static void suffixes(cdict_t const *dict, void const *parent_node, int ptr,
       suffixes_branches(dict, node, index, dst);
       break;
     case PREFIX:
-      suffixes(dict, node, decode_int32(((prefix_t const*)node)->next_ptr),
-          index, dst);
+      suffixes(dict, node, PREFIX_NEXT_PTR((prefix_t const*)node), index, dst);
       break;
   }
 }
@@ -498,9 +497,9 @@ static void distance_prefix(cdict_t const *dict, prefix_t const *p,
   int len = PREFIX_LENGTH(p);
   int word_len = ((intptr_t)end) - ((intptr_t)word);
   int common_len = min(word_len, len);
-  int pdist =
-    levenshtein_distance(word, common_len, (char const*)p->prefix, common_len);
-  int next_ptr = decode_int32(p->next_ptr);
+  int pdist = levenshtein_distance(word, common_len,
+      (char const*)PREFIX_PREFIX(p), common_len);
+  int next_ptr = PREFIX_NEXT_PTR(p);
   if (word_len < len)
   {
     if (pdist + 1 == dist)

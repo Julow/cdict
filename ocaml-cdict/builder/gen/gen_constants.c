@@ -38,6 +38,7 @@ int main()
   VAL(c_, BRANCHES_BRANCHES_FORMAT_OFFSET);
   VAL(c_, BRANCHES_NUMBERS_FORMAT_OFFSET);
   VAL(c_, PREFIX_LENGTH_OFFSET);
+  VAL(c_, PREFIX_NEXT_PTR_FORMAT_OFFSET);
   VAL(c_, ALIASES_KEYS_FORMAT_OFFSET);
   VAL(c_, ALIASES_VALUES_FORMAT_OFFSET);
   VAL_STR(c_, HEADER_MAGIC);
@@ -55,7 +56,6 @@ int main()
   FIELD(branches_t, labels);
   FIELD(prefix_t, next_ptr);
   FIELD(prefix_t, header);
-  FIELD(prefix_t, prefix);
   FIELD(header_t, magic);
   FIELD(header_t, version);
   FIELD(header_t, dict_count);
