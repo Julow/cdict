@@ -266,16 +266,21 @@ module Ptr : sig
   type t
 
   val v : final:bool -> int -> t
+
+  val null : final:bool -> t
+  (** Null pointer. Not the same as [v ~final 0]. *)
+
   val encode : node_off:int -> t -> int
 end = struct
-  type t = { final : bool; address : int }
+  type t = { final : bool; address : int option }
 
-  let v ~final address = { final; address }
+  let v ~final address = { final; address = Some address }
+  let null ~final = { final; address = None }
 
   let encode ~node_off { final; address } =
     let final_flag = if final then C.flag_PTR_FLAG_FINAL else 0 in
     (* Offsets are relative *)
-    let offset = address - node_off in
+    let offset = match address with Some a -> a - node_off | None -> 0 in
     assert (offset land C.mask_PTR_OFFSET_MASK = offset);
     final_flag lor offset
 end
@@ -319,20 +324,25 @@ module Writer = struct
     Sized_int_array.mk format [| ptr |]
 
   let rec write_node seen b nodes { Optimized.final; next } =
-    let offset =
+    let address =
       match Seen.find_opt next !seen with
-      | Some node -> node
+      | Some address -> address
       | None ->
-          let node =
+          let address =
             match Optimized.find next nodes with
             (* | exception Not_found -> . *)
-            | Optimized.Prefix (p, tr) -> write_prefix_node seen b nodes p tr
-            | Branches brs -> write_branches_node seen b nodes brs
+            (* Pointers to the empty branch node are turned into null pointers.
+            *)
+            | Optimized.Branches { labels = ""; _ } -> None
+            | Prefix (p, tr) -> Some (write_prefix_node seen b nodes p tr)
+            | Branches brs -> Some (write_branches_node seen b nodes brs)
           in
-          seen := Seen.add next node !seen;
-          node
+          seen := Seen.add next address !seen;
+          address
     in
-    Ptr.v ~final offset
+    match address with
+    | Some address -> Ptr.v ~final address
+    | None -> Ptr.null ~final
 
   and write_prefix_node seen b nodes p next =
     (* Like for branches nodes, write the next node before, to compress the

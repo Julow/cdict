@@ -45,7 +45,8 @@ void cdict_get_dict(cdict_header_t const *header, int i, cdict_t *dst)
   dict_header_t const *dh = &((header_t const*)data)->dicts[i];
   *dst = (cdict_t){
     .name = data + decode_int32(dh->name_off),
-    .root_node = data + decode_int32(dh->root_ptr),
+    .data = data,
+    .root_ptr = decode_int32(dh->root_ptr),
     .freq = (uint8_t const*)(data + decode_int32(dh->freq_off)),
     .aliases_header = dh->aliases_header,
     .aliases_length = decode_int24(dh->aliases_length),
@@ -131,12 +132,14 @@ static void cdict_find_branches(branches_t const *b,
   }
 }
 
-static void find_ends(intptr_t prefix_ptr, int index, bool found,
+static void find_ends(void const *parent_node, int ptr, int index, bool found,
     cdict_result_t *result)
 {
   result->found = found;
   result->index = index;
-  result->prefix_ptr = prefix_ptr;
+  // [prefix_ptr] is made relative in [cdict_find].
+  result->prefix_ptr = PTR_IS_NULL(ptr) ? ptr
+    : (((intptr_t)PTR_NODE(ptr, parent_node)) | PTR_IS_FINAL(ptr));
   result->original_index = index;
 }
 
@@ -157,7 +160,7 @@ static void cdict_find_prefix(prefix_t const *node,
     }
     if (word == end) // Query ends
     {
-      find_ends(PREFIX_PTR(next_ptr, node), index, false, result);
+      find_ends(node, next_ptr, index, false, result);
       return;
     }
   }
@@ -167,14 +170,16 @@ static void cdict_find_node(void const *parent_node, int ptr,
     char const *word, char const *end, int index, cdict_result_t *result)
 {
   bool is_final = PTR_IS_FINAL(ptr);
-  void const *node = PTR_NODE(ptr, parent_node);
   if (word == end)
   {
-    find_ends(PREFIX_PTR(ptr, parent_node), index, is_final, result);
+    find_ends(parent_node, ptr, index, is_final, result);
     return;
   }
   if (is_final)
     index++;
+  if (PTR_IS_NULL(ptr))
+    return; // End of a word, the query is longer.
+  void const *node = PTR_NODE(ptr, parent_node);
   switch (NODE_KIND(node))
   {
     case BRANCHES: cdict_find_branches(node, word, end, index, result); return;
@@ -190,8 +195,11 @@ void cdict_find(cdict_t const *dict, char const *word, int word_size,
     cdict_result_t *result)
 {
   *result = RESULT_T_INIT;
-  cdict_find_node(dict->root_node, 0, word, word + word_size, 0,
+  cdict_find_node(dict->data, dict->root_ptr, word, word + word_size, 0,
       result);
+  // Final flag is preserved by the substraction because pointers are even
+  if (!PTR_IS_NULL(result->prefix_ptr))
+    result->prefix_ptr -= (intptr_t)dict->data;
   if (result->found)
   {
     int alias = resolve_alias(dict, result->index);
@@ -262,13 +270,15 @@ static int cdict_word_node(void const *parent_node, int ptr, int index,
 {
   if (dsti >= max_len)
     return dsti;
-  void const *node = PTR_NODE(ptr, parent_node);
   if (PTR_IS_FINAL(ptr))
   {
     if (index == 0)
       return dsti;
     index--;
   }
+  if (PTR_IS_NULL(ptr))
+    return dsti; // End of a word.
+  void const *node = PTR_NODE(ptr, parent_node);
   switch (NODE_KIND(node))
   {
     case BRANCHES: return cdict_word_branches(node, index, dst, dsti, max_len);
@@ -279,7 +289,8 @@ static int cdict_word_node(void const *parent_node, int ptr, int index,
 
 int cdict_word(cdict_t const *dict, int index, char *dst, int max_length)
 {
-  return cdict_word_node(dict->root_node, 0, index, dst, 0, max_length);
+  return cdict_word_node(dict->data, dict->root_ptr, index, dst, 0,
+      max_length);
 }
 
 /** ************************************************************************
@@ -405,12 +416,14 @@ static void suffixes_branches(cdict_t const *dict, branches_t const *b,
 static void suffixes(cdict_t const *dict, void const *parent_node, int ptr,
     int index, priority_t *dst)
 {
-  void const *node = PTR_NODE(ptr, parent_node);
   if (PTR_IS_FINAL(ptr))
   {
     priority_add_resolved(dict, dst, index);
     index++;
   }
+  if (PTR_IS_NULL(ptr))
+    return; // End of a word.
+  void const *node = PTR_NODE(ptr, parent_node);
   switch (NODE_KIND(node))
   {
     case BRANCHES:
@@ -430,8 +443,7 @@ int cdict_suffixes(cdict_t const *dict, cdict_result_t const *r, int *dst,
   word_freq_t words[count];
   priority_t queue;
   priority_init(&queue, words, count);
-  suffixes(dict, PREFIX_PTR_PARENT(r->prefix_ptr),
-      PREFIX_PTR_PTR(r->prefix_ptr), r->original_index, &queue);
+  suffixes(dict, dict->data, r->prefix_ptr, r->original_index, &queue);
   return priority_to_sorted_array(&queue, dst, count);
 }
 
@@ -529,23 +541,26 @@ static void distance(cdict_t const *dict, void const *parent_node, int ptr,
       priority_add_resolved(dict, q, r.index);
     return;
   }
-  void const *node = PTR_NODE(ptr, parent_node);
   if (PTR_IS_FINAL(ptr))
     index++;
+  if (PTR_IS_NULL(ptr))
+    return;
+  void const *node = PTR_NODE(ptr, parent_node);
   if (word == end)
   {
     // Adding a suffixe of any length is a single edit
     // Remove the final flag before calling [suffixes] to avoid returning the
     // queried word and to avoid incrementing [index] twice.
     if (dist == 1)
-      suffixes(dict, node, 0, index, q);
+      suffixes(dict, parent_node, ptr & PTR_OFFSET_MASK, index, q);
     return;
   }
   switch (NODE_KIND(node))
   {
     case BRANCHES:
       // Remove a letter
-      distance(dict, node, 0, word + 1, end, index, dist - 1, q);
+      distance(dict, parent_node, ptr & PTR_OFFSET_MASK, word + 1, end, index,
+          dist - 1, q);
       distance_branches(dict, node, word, end, index, dist, q);
       return;
     case PREFIX:
@@ -560,6 +575,7 @@ int cdict_distance(cdict_t const *dict, char const *word, int wlen, int dist,
   word_freq_t words[count];
   priority_t queue;
   priority_init(&queue, words, count);
-  distance(dict, dict->root_node, 0, word, word + wlen, 0, dist, &queue);
+  distance(dict, dict->data, dict->root_ptr, word, word + wlen, 0, dist,
+      &queue);
   return priority_to_sorted_array(&queue, dst, count);
 }
