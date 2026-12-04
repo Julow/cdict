@@ -3,5 +3,7 @@
  (name cdict_c)
  (foreign_stubs
   (language c)
-  (names libcdict))
+  (names libcdict)
+  (flags
+   (:standard -std=c23 -Wpedantic)))
  (modes native))

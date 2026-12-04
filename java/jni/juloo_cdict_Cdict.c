@@ -89,7 +89,7 @@ JNIEXPORT jlong JNICALL Java_juloo_cdict_Cdict_of_1bytes_1native
   int const len = (*env)->GetArrayLength(env, data);
   // Allocate and copy the dictionary data on the C heap.
   header_value *hv = malloc(sizeof(header_value) + len);
-  void *dict_data = ((void*)hv) + sizeof(header_value);
+  void *dict_data = ((char*)hv) + sizeof(header_value);
   (*env)->GetByteArrayRegion(env, data, 0, len, dict_data);
   cdict_cnstr_result_t r = cdict_of_string(dict_data, len, &hv->header);
   if (r != CDICT_OK)

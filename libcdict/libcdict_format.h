@@ -41,7 +41,7 @@ typedef enum
 
 #define PTR_IS_FINAL(PTR) (bool)((PTR) & PTR_FLAG_FINAL)
 #define PTR_NODE(PTR, PARENT_NODE) \
-  (((void const*)(PARENT_NODE)) + (((int)(PTR)) & PTR_OFFSET_MASK))
+  ((void const*)((char const*)(PARENT_NODE) + ((int)(PTR) & PTR_OFFSET_MASK)))
 
 /** Sized integer arrays. */
 
@@ -152,7 +152,7 @@ typedef struct
 [[maybe_unused]] static int branch(branches_t const *b, int i)
 {
   format_t fmt = BRANCHES_BRANCHES_FORMAT(b);
-  uint8_t const *ar = ((void const*)b) + (sizeof(branches_t) + b->length);
+  uint8_t const *ar = ((uint8_t const*)b) + (sizeof(branches_t) + b->length);
   return sized_int_array_signed(ar, fmt, i);
 }
 
@@ -160,7 +160,7 @@ typedef struct
 [[maybe_unused]] static unsigned int branch_number(branches_t const *b, int i)
 {
   format_t branches_fmt = BRANCHES_BRANCHES_FORMAT(b);
-  uint8_t const *ar = ((void const*)b) + (sizeof(branches_t) + b->length +
+  uint8_t const *ar = ((uint8_t const*)b) + (sizeof(branches_t) + b->length +
      format_array_size(branches_fmt, b->length));
   return sized_int_array_unsigned(ar, BRANCHES_NUMBERS_FORMAT(b), i);
 }

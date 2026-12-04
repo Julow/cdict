@@ -41,16 +41,16 @@ cdict_cnstr_result_t cdict_of_string(char const *data, int size,
 
 void cdict_get_dict(cdict_header_t const *header, int i, cdict_t *dst)
 {
-  void const *data = header->data;
+  char const *data = header->data;
   dict_header_t const *dh = &((header_t const*)data)->dicts[i];
   *dst = (cdict_t){
     .name = data + decode_int32(dh->name_off),
     .root_node = data + decode_int32(dh->root_ptr),
-    .freq = data + decode_int32(dh->freq_off),
+    .freq = (uint8_t const*)(data + decode_int32(dh->freq_off)),
     .aliases_header = dh->aliases_header,
     .aliases_length = decode_int24(dh->aliases_length),
-    .aliases_keys = data + decode_int32(dh->aliases_keys),
-    .aliases_values = data + decode_int32(dh->aliases_values),
+    .aliases_keys = (uint8_t const*)(data + decode_int32(dh->aliases_keys)),
+    .aliases_values = (uint8_t const*)(data + decode_int32(dh->aliases_values)),
   };
 }
 
@@ -151,9 +151,15 @@ static void cdict_find_prefix(prefix_t const *node,
     uchar c = *word++;
     if (c != *(prefix++)) return; // Prefix doesn't match
     if (prefix == prefix_end) // Prefix matches
-      return cdict_find_node(node, next_ptr, word, end, index, result);
+    {
+      cdict_find_node(node, next_ptr, word, end, index, result);
+      return;
+    }
     if (word == end) // Query ends
-      return find_ends(PREFIX_PTR(next_ptr, node), index, false, result);
+    {
+      find_ends(PREFIX_PTR(next_ptr, node), index, false, result);
+      return;
+    }
   }
 }
 
@@ -163,14 +169,16 @@ static void cdict_find_node(void const *parent_node, int ptr,
   bool is_final = PTR_IS_FINAL(ptr);
   void const *node = PTR_NODE(ptr, parent_node);
   if (word == end)
-    return find_ends(PREFIX_PTR(ptr, parent_node), index, is_final, result);
+  {
+    find_ends(PREFIX_PTR(ptr, parent_node), index, is_final, result);
+    return;
+  }
   if (is_final)
     index++;
   switch (NODE_KIND(node))
   {
-    case BRANCHES:
-      return cdict_find_branches(node, word, end, index, result);
-    case PREFIX: return cdict_find_prefix(node, word, end, index, result);
+    case BRANCHES: cdict_find_branches(node, word, end, index, result); return;
+    case PREFIX: cdict_find_prefix(node, word, end, index, result); return;
     default: return;
   }
 }
@@ -496,7 +504,10 @@ static void distance_prefix(cdict_t const *dict, prefix_t const *p,
   if (word_len < len)
   {
     if (pdist + 1 == dist)
-      return suffixes(dict, p, next_ptr, index, q);
+    {
+      suffixes(dict, p, next_ptr, index, q);
+      return;
+    }
     pdist += len - word_len;
   }
   int next_dist = dist - pdist;
@@ -536,9 +547,11 @@ static void distance(cdict_t const *dict, void const *parent_node, int ptr,
     case BRANCHES:
       // Remove a letter
       distance(dict, node, 0, word + 1, end, index, dist - 1, q);
-      return distance_branches(dict, node, word, end, index, dist, q);
+      distance_branches(dict, node, word, end, index, dist, q);
+      return;
     case PREFIX:
-      return distance_prefix(dict, node, word, end, index, dist, q);
+      distance_prefix(dict, node, word, end, index, dist, q);
+      return;
   }
 }
 

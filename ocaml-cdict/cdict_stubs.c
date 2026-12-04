@@ -52,7 +52,7 @@ value cdict_of_string_ocaml(value str)
   int s_len = caml_string_length(str);
   vheader = caml_alloc_custom_mem(&cdict_t_ops, sizeof(cdict_header_t) + s_len, 0);
   cdict_header_t *header = Data_custom_val(vheader);
-  void *data = ((void*)header) + sizeof(cdict_header_t);
+  void *data = ((char*)header) + sizeof(cdict_header_t);
   memcpy(data, String_val(str), s_len);
   cdict_cnstr_result_t r = cdict_of_string(data, s_len, header);
   if (r != CDICT_OK)
