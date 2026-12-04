@@ -22,13 +22,22 @@
  (synopsis "Compact dictionary partially written in C for spell checking")
  (depends
   (ocaml
-   (>= 5.2))
+   (>= 5.3))
   dfa))
 
 (package
  (name cdict-tool)
  (synopsis "Compiles dictionaries for the cdict library")
- (depends cmdliner menhir cdict astring bytesrw jsont re))
+ (depends
+  (cmdliner
+   (>= 2.0.0))
+  (menhir
+   (>= 20230415))
+  cdict
+  astring
+  bytesrw
+  jsont
+  re))
 
 (package
  (name dfa)
@@ -40,4 +49,5 @@
  (name cdict-java)
  (synopsis "Internal package")
  (allow_empty)
- (depends cdict conf-openjdk))
+ (depends cdict)
+ (depopts conf-openjdk))

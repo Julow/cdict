@@ -3,9 +3,6 @@
   Built dictionary "main" (7984 words)
   Done.
 
-  $ ls -sh dict
-  64K dict
-
   $ cdict-tool query dict type module function value match
   found: "type" freq=12 index=7526
   prefix: "type" freq=12 index=7526

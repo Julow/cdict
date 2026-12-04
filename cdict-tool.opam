@@ -8,8 +8,8 @@ homepage: "https://github.com/Julow/cdict"
 bug-reports: "https://github.com/Julow/cdict/issues"
 depends: [
   "dune" {>= "3.13"}
-  "cmdliner"
-  "menhir" {>= "20180523"}
+  "cmdliner" {>= "2.0.0"}
+  "menhir" {>= "20230415"}
   "cdict"
   "astring"
   "bytesrw"

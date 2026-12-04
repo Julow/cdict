@@ -13,4 +13,5 @@
   %{bin:cdict-tool}
   %{dep:java.t/ocaml_manual.txt}
   %{dep:java.t/cdict_java.jar}
-  %{dep:java.t/libcdict_java.so}))
+  %{dep:java.t/libcdict_java.so})
+ (enabled_if %{bin-available:javac}))
