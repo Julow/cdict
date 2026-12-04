@@ -5,5 +5,5 @@
   (language c)
   (names libcdict)
   (flags
-   (:standard -std=c23 -Wpedantic)))
+   (:standard -std=c2x -Wpedantic)))
  (modes native))
