@@ -467,19 +467,19 @@ static void distance_branches(cdict_t const *dict, branches_t const *b,
 }
 
 /** Levenshtein distance between the strings 'a' and 'b'. */
-static int levenshtein_distance(char const *a, int a_length,
-    char const *b, int b_length)
+static int levenshtein_distance(char const *a, unsigned int a_length,
+    char const *b, unsigned int b_length)
 {
   // From https://en.wikipedia.org/wiki/Levenshtein_distance
   int array[(b_length + 1) * 2];
   int *v0 = array;
   int *v1 = v0 + b_length + 1;
-  for (int i = 0; i <= b_length; i++)
-    v0[i] = i;
-  for (int i = 0; i < a_length; i++)
+  for (unsigned int i = 0; i <= b_length; i++)
+    v0[i] = v1[i] = i;
+  for (unsigned int i = 0; i < a_length; i++)
   {
     v1[0] = i + 1;
-    for (int j = 0; j < b_length; j++)
+    for (unsigned int j = 0; j < b_length; j++)
     {
       int del = v0[j + 1] + 1;
       int ins = v1[j] + 1;
