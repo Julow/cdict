@@ -49,9 +49,6 @@ let new_state m tr =
   let id = Id.fresh () in
   (M.add id tr m, id)
 
-let str_separate s index =
-  (String.sub s 0 index, String.sub s index (String.length s - index))
-
 let rec list_last = function
   | [] -> None
   | [ x ] -> Some x
@@ -180,8 +177,8 @@ let add_word_sorted reg m word =
     let m, last_state = replace_or_register reg m last_statei last_state in
     if prefix_len = word_len then add_duplicate_word m parenti
     else
-      let _, current_suffix = str_separate word prefix_len in
-      add_suffix m last_statei last_state current_suffix
+      let suf = String.sub word prefix_len (word_len - prefix_len) in
+      add_suffix m last_statei last_state suf
 
 let numbers_state m =
   let rec map_trs m index acc = function
