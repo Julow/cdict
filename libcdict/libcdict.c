@@ -149,21 +149,18 @@ static void cdict_find_prefix(prefix_t const *node,
   uchar const *prefix = PREFIX_PREFIX(node);
   uchar const *prefix_end = prefix + PREFIX_LENGTH(node);
   int next_ptr = PREFIX_NEXT_PTR(node);
-  while (true)
+  while (prefix != prefix_end) // Can be empty
   {
-    uchar c = *word++;
-    if (c != *(prefix++)) return; // Prefix doesn't match
-    if (prefix == prefix_end) // Prefix matches
-    {
-      cdict_find_node(node, next_ptr, word, end, index, result);
-      return;
-    }
     if (word == end) // Query ends
     {
       find_ends(node, next_ptr, index, false, result);
       return;
     }
+    uchar c = *word++;
+    if (c != *(prefix++)) return; // Prefix doesn't match
   }
+  // Prefix matches
+  cdict_find_node(node, next_ptr, word, end, index, result);
 }
 
 static void cdict_find_node(void const *parent_node, int ptr,

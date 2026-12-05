@@ -171,10 +171,9 @@ typedef struct
 /** PREFIX nodes (size = 1 byte + X + prefix length)
 where X can be 1, 2, 3 or 4.
 
-A node consuming a prefix of the query, which can have a size from 1 to
+A node consuming a prefix of the query, which can have a size from 0 to
 PREFIX_MAX_LENGTH.
 The node contains a single transition that have the 'number' field equal to 0.
-The length cannot be 0.
 */
 
 typedef struct

@@ -55,7 +55,7 @@ module Optimized = struct
 
   let rec fold_prefix dfa prefix next final =
     (* The maximum prefix length is [C.c_PREFIX_MAX_LENGTH]. *)
-    if final || String.length prefix >= C.c_PREFIX_MAX_LENGTH then
+    if final > 0 || String.length prefix >= C.c_PREFIX_MAX_LENGTH then
       (prefix, next, final)
     else
       match state dfa next with
@@ -63,6 +63,14 @@ module Optimized = struct
           let prefix = prefix ^ String.make 1 c in
           fold_prefix dfa prefix next final
       | _ -> (prefix, next, final)
+
+  (** Create empty prefix nodes to represent duplicate words. *)
+  let rec fold_final ids next final =
+    if final > 1 then
+      let ids, next, _ = fold_final ids next (final - 1) in
+      let ids, next = add ids (Prefix ("", { final = true; next })) in
+      (ids, next, true)
+    else (ids, next, final > 0)
 
   let rec node_of_dfa seen ids dfa sti =
     match Seen.find_opt sti !seen with
@@ -78,12 +86,14 @@ module Optimized = struct
           fold_prefix dfa (String.make 1 c) next final
         in
         let ids, next = node_of_dfa seen ids dfa next in
+        let ids, next, final = fold_final ids next final in
         add ids (Prefix (prefix, { next; final }))
     | trs ->
         let ids, branches =
           List.fold_right
             (fun { c; next; number; final } (ids, acc) ->
               let ids, next = node_of_dfa seen ids dfa next in
+              let ids, next, final = fold_final ids next final in
               (ids, (c, (number, { next; final })) :: acc))
             trs (ids, [])
         in
@@ -212,7 +222,7 @@ type 'a t = {
 }
 
 let of_list ~name ~freq ?alias words =
-  let words = List.sort_uniq (fun (a, _) (b, _) -> String.compare a b) words in
+  let words = List.sort (fun (a, _) (b, _) -> String.compare a b) words in
   (* Drop the empty word. *)
   let words = List.drop_while (fun (w, _) -> w = "") words in
   let words = Array.of_list words in
