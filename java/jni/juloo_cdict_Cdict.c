@@ -23,6 +23,7 @@ static struct
   jclass class;
   jfieldID found;
   jfieldID index;
+  jfieldID range;
   jfieldID prefix_ptr;
 } Result;
 
@@ -31,6 +32,7 @@ static jobject result_to_java(JNIEnv *env, cdict_result_t const *result)
   jobject jresult = (*env)->AllocObject(env, Result.class);
   (*env)->SetBooleanField(env, jresult, Result.found, result->found);
   (*env)->SetIntField(env, jresult, Result.index, result->index);
+  (*env)->SetIntField(env, jresult, Result.range, result->range);
   (*env)->SetLongField(env, jresult, Result.prefix_ptr,
       (jlong)result->prefix_ptr);
   return jresult;
@@ -40,6 +42,7 @@ static void result_of_java(JNIEnv *env, jobject jresult, cdict_result_t *dst)
 {
   dst->found = (*env)->GetBooleanField(env, jresult, Result.found);
   dst->index = (*env)->GetIntField(env, jresult, Result.index);
+  dst->range = (*env)->GetIntField(env, jresult, Result.range);
   dst->prefix_ptr = (*env)->GetLongField(env, jresult, Result.prefix_ptr);
 }
 
@@ -75,6 +78,7 @@ JNIEXPORT void JNICALL Java_juloo_cdict_Cdict_init(JNIEnv *env, jclass jcls)
         (*env)->FindClass(env, "juloo/cdict/Cdict$Result"));
   Result.found = (*env)->GetFieldID(env, Result.class, "found", "Z");
   Result.index = (*env)->GetFieldID(env, Result.class, "index", "I");
+  Result.range = (*env)->GetFieldID(env, Result.class, "range", "I");
   Result.prefix_ptr = (*env)->GetFieldID(env, Result.class, "prefix_ptr", "J");
 }
 

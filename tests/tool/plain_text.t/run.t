@@ -13,7 +13,6 @@ TODO: Some words are not found back due to some encoding issues.
 
   $ cdict-tool query -d main dict foo
   found: "foo" freq=7 index=4223
-  prefix: "foo" freq=7 index=4223
   prefix: "fooBar" freq=1 index=4224
   prefix: "footnote" freq=1 index=4225
   close match: "for" distance=1 freq=11 index=4226
@@ -28,5 +27,4 @@ TODO: Some words are not found back due to some encoding issues.
   close match: "for" distance=2 freq=11 index=4226
   $ cdict-tool query -d second dict foo
   found: "foo" freq=0 index=2
-  prefix: "foo" freq=0 index=2
   close match: "foo" distance=2 freq=0 index=2

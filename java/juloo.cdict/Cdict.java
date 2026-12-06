@@ -10,12 +10,15 @@ public class Cdict
         Ranges from 0 to the number of words in the dictionary - 1. Can be used
         to lookup word metadata. Aliases are not resolved. */
     public final int index;
+    /** Words at index [index] to [index + range - 1] are identical. They might
+        resolve to different aliases with [word]. */
+    public final int range;
     /** Internal pointer used by the suffixes function. */
     public final long prefix_ptr;
 
     // Constructed from C code.
     private Result()
-    { found = false; index = -1; prefix_ptr = 0; }
+    { found = false; index = -1; range = 0; prefix_ptr = 0; }
   }
 
   /** Dictionary name. */

@@ -132,11 +132,33 @@ static void cdict_find_branches(branches_t const *b,
   }
 }
 
+/** Skip the nodes that represent identical words. [parent_node] and [ptr] are
+    update. [ptr] might become null. Returns the range. */
+static int skip_empty_prefix_nodes(void const **parent_node, int *ptr)
+{
+  int range = 1;
+  while (!PTR_IS_NULL(*ptr) && PTR_IS_FINAL(*ptr))
+  {
+    prefix_t const *node = PTR_NODE(*ptr, *parent_node);
+    if (NODE_KIND(node) != PREFIX || PREFIX_LENGTH(node) != 0)
+      break;
+    *parent_node = node;
+    *ptr = PREFIX_NEXT_PTR(node);
+    range++;
+  }
+  return range;
+}
+
 static void find_ends(void const *parent_node, int ptr, int index, bool found,
     cdict_result_t *result)
 {
   result->found = found;
   result->index = index;
+  if (found)
+  {
+    result->range = skip_empty_prefix_nodes(&parent_node, &ptr);
+    ptr &= PTR_OFFSET_MASK;
+  }
   // [prefix_ptr] is made relative in [cdict_find].
   result->prefix_ptr = PTR_IS_NULL(ptr) ? ptr
     : (((intptr_t)PTR_NODE(ptr, parent_node)) | PTR_IS_FINAL(ptr));
@@ -185,7 +207,7 @@ static void cdict_find_node(void const *parent_node, int ptr,
 }
 
 #define RESULT_T_INIT ((cdict_result_t){ \
-    .found = false, .index = 0, .prefix_ptr = 0 })
+    .found = false, .index = 0, .range = 0, .prefix_ptr = 0 })
 
 void cdict_find(cdict_t const *dict, char const *word, int word_size,
     cdict_result_t *result)
@@ -432,7 +454,9 @@ int cdict_suffixes(cdict_t const *dict, cdict_result_t const *r, int *dst,
   word_freq_t words[count];
   priority_t queue;
   priority_init(&queue, words, count);
-  suffixes(dict, dict->data, r->prefix_ptr, r->index, &queue);
+  // [skip_empty_prefix_nodes] is already done by cdict_find but we still need
+  // to account of 'range'.
+  suffixes(dict, dict->data, r->prefix_ptr, r->index + r->range, &queue);
   return priority_to_sorted_array(&queue, dst, count);
 }
 
@@ -538,10 +562,14 @@ static void distance(cdict_t const *dict, void const *parent_node, int ptr,
   if (word == end)
   {
     // Adding a suffixe of any length is a single edit
-    // Remove the final flag before calling [suffixes] to avoid returning the
-    // queried word and to avoid incrementing [index] twice.
+    // Remove the final flag and skip duplicates before calling [suffixes] to
+    // avoid returning the queried word and to avoid incrementing [index]
+    // twice.
     if (dist == 1)
+    {
+      index += skip_empty_prefix_nodes(&parent_node, &ptr) - 1;
       suffixes(dict, parent_node, ptr & PTR_OFFSET_MASK, index, q);
+    }
     return;
   }
   switch (NODE_KIND(node))

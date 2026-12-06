@@ -5,7 +5,6 @@
 
   $ java -cp cdict_java.jar -Djava.library.path=$PWD juloo.cdict.tests/CdictJavaTests.java -- dict types
   found: types freq=9 index=7537
-  prefix: types freq=9 index=7537
   prefix: typeset freq=0 index=7538
   close match: typed distance=1 freq=3
   close match: Types distance=1 freq=0
@@ -18,11 +17,11 @@
   close match: types distance=2 freq=9
   $ java -cp cdict_java.jar -Djava.library.path=$PWD juloo.cdict.tests/CdictJavaTests.java -- dict type module function value match
   found: type freq=12 index=7526
-  prefix: type freq=12 index=7526
   prefix: types freq=9 index=7537
   prefix: typexpr freq=9 index=7540
   prefix: typeconstr freq=6 index=7530
   prefix: typed freq=3 index=7531
+  prefix: typedef freq=3 index=7533
   close match: types distance=1 freq=9
   close match: typexpr distance=1 freq=9
   close match: Type distance=1 freq=6
@@ -34,11 +33,11 @@
   close match: type distance=2 freq=12
   close match: type distance=2 freq=12
   found: module freq=11 index=5399
-  prefix: module freq=11 index=5399
   prefix: modules freq=8 index=5404
   prefix: moduleexamples freq=3 index=5401
   prefix: modulealias freq=1 index=5400
   prefix: modulename freq=1 index=5402
+  prefix: moduleref freq=1 index=5403
   close match: modules distance=1 freq=8
   close match: Module distance=1 freq=5
   close match: modulo distance=1 freq=4
@@ -50,11 +49,11 @@
   close match: module distance=2 freq=11
   close match: module distance=2 freq=11
   found: function freq=11 index=4302
-  prefix: function freq=11 index=4302
   prefix: functions freq=9 index=4306
   prefix: functional freq=6 index=4303
   prefix: functionality freq=1 index=4304
   prefix: functionals freq=1 index=4305
+  prefix: function?s freq=1 index=4307
   close match: functions distance=1 freq=9
   close match: functional distance=1 freq=6
   close match: Function distance=1 freq=3
@@ -66,7 +65,6 @@
   close match: function distance=2 freq=11
   close match: function distance=2 freq=11
   found: value freq=11 index=7722
-  prefix: value freq=11 index=7722
   prefix: values freq=9 index=7724
   prefix: valuerestriction freq=0 index=7723
   close match: values distance=1 freq=9
@@ -78,7 +76,6 @@
   close match: value distance=2 freq=11
   close match: values distance=2 freq=9
   found: match freq=9 index=5267
-  prefix: match freq=9 index=5267
   prefix: matching freq=7 index=5270
   prefix: matches freq=6 index=5269
   prefix: matched freq=5 index=5268

@@ -5,10 +5,8 @@
 
   $ cdict-tool query dict sourire heureux smiley joie haha 😀
   found: "\240\159\152\128" freq=15 index=4
-  prefix: "\240\159\152\128" freq=15 index=4
-  prefix: "\240\159\152\132" freq=15 index=5
+  found: "\240\159\152\132" freq=15 index=5
   prefix: "\240\159\152\133" freq=15 index=6
-  close match: "\240\159\152\132" distance=1 freq=15 index=5
   close match: "\240\159\152\133" distance=1 freq=15 index=6
   close match: "\240\159\152\128" distance=2 freq=15 index=4
   close match: "\240\159\152\128" distance=2 freq=15 index=4
@@ -16,29 +14,24 @@
   close match: "\240\159\152\128" distance=2 freq=15 index=4
   close match: "\240\159\144\173" distance=2 freq=15 index=7
   found: "\240\159\152\132" freq=15 index=1
-  prefix: "\240\159\152\132" freq=15 index=1
   close match: "\240\159\152\132" distance=2 freq=15 index=1
   close match: "\240\159\152\132" distance=2 freq=15 index=1
   found: "\240\159\152\131" freq=15 index=3
-  prefix: "\240\159\152\131" freq=15 index=3
   close match: "\240\159\152\131" distance=2 freq=15 index=3
   close match: "\240\159\152\131" distance=2 freq=15 index=3
   found: "\240\159\152\132" freq=15 index=2
-  prefix: "\240\159\152\132" freq=15 index=2
   close match: "\240\159\152\132" distance=2 freq=15 index=2
   found: "\240\159\152\134" freq=15 index=0
-  prefix: "\240\159\152\134" freq=15 index=0
   close match: "\240\159\152\134" distance=2 freq=15 index=0
   close match: "\240\159\152\134" distance=2 freq=15 index=0
   found: "\240\159\152\128" freq=0 index=10
-  prefix: "\240\159\152\128" freq=0 index=10
-  prefix: "\240\159\152\128" freq=0 index=11
-  prefix: "\240\159\152\128" freq=0 index=12
-  close match: "\240\159\152\128" distance=1 freq=0 index=11
-  close match: "\240\159\152\128" distance=1 freq=0 index=12
+  found: "\240\159\152\128" freq=0 index=11
+  found: "\240\159\152\128" freq=0 index=12
   close match: "\240\159\152\130" distance=1 freq=0 index=13
   close match: "\240\159\152\131" distance=1 freq=0 index=14
   close match: "\240\159\152\132" distance=1 freq=0 index=18
+  close match: "\240\159\152\133" distance=1 freq=0 index=21
+  close match: "\240\159\152\134" distance=1 freq=0 index=22
   close match: "\240\159\144\129" distance=2 freq=0 index=8
   close match: "\240\159\144\173" distance=2 freq=0 index=9
   close match: "\240\159\152\128" distance=2 freq=0 index=10
@@ -50,10 +43,8 @@ suffixes() must use the original trie index, not the alias-resolved index.
 
   $ cdict-tool query dict sourire
   found: "\240\159\152\128" freq=15 index=4
-  prefix: "\240\159\152\128" freq=15 index=4
-  prefix: "\240\159\152\132" freq=15 index=5
+  found: "\240\159\152\132" freq=15 index=5
   prefix: "\240\159\152\133" freq=15 index=6
-  close match: "\240\159\152\132" distance=1 freq=15 index=5
   close match: "\240\159\152\133" distance=1 freq=15 index=6
   close match: "\240\159\152\128" distance=2 freq=15 index=4
   close match: "\240\159\152\128" distance=2 freq=15 index=4

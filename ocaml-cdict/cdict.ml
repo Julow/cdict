@@ -1,5 +1,5 @@
 type t
-type index = private int
+type index = int
 type node
 type ptr
 
@@ -8,6 +8,9 @@ type result = {
   index : index;
       (** Unique index of the word, can be used to lookup word metadata. Aliases
           are not resolved. *)
+  range : int;
+      (** Words at index [index] to [index + range - 1] are identical. They
+          might resolve to different aliases with {!word}. *)
   prefix_node : node;
       (** Internal pointer used to list words starting with a prefix. *)
 }

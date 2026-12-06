@@ -58,6 +58,9 @@ typedef struct
   int index;
   /** Unique index of the recognized word or [-1] if the query is not
       recognized. Aliases are not resolved. */
+  int range;
+  /** Words at index [index] to [index + range - 1] are identical. They might
+      resolve to different aliases with [cdict_word]. */
   intptr_t prefix_ptr;
   /** Internal node where the search stopped. Use [cdict_suffixes] to list
       the words starting with this prefix. Might be [0], in which case the

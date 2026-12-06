@@ -116,6 +116,18 @@ let () =
   in
   loop [ "a"; "b"; "c"; "x"; "y"; "z"; "0"; "1"; "2" ]
 
+(* Duplicated words. *)
+let () =
+  let d = create [ "a"; "b"; "b"; "b"; "c" ] in
+  let pp_range ppf (i, r) = fpf ppf "index=%d, range=%d" i r in
+  let expect_range w expected =
+    let r = Cdict.find d w in
+    expect ~msg:"Duplicates. " pp_range (r.Cdict.index, r.Cdict.range) expected
+  in
+  expect_range "a" (0, 1);
+  expect_range "b" (1, 3);
+  expect_range "c" (4, 1)
+
 (* Magic number check. *)
 let () =
   match Cdict.of_string "foo" with
