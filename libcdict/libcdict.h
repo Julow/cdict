@@ -57,13 +57,11 @@ typedef struct
   bool found; /** Whether the query is recognized. */
   int index;
   /** Unique index of the recognized word or [-1] if the query is not
-      recognized. Find the corresponding freq at [dict->freq[index]]. */
+      recognized. Aliases are not resolved. */
   intptr_t prefix_ptr;
   /** Internal node where the search stopped. Use [cdict_suffixes] to list
       the words starting with this prefix. Might be [0], in which case the
       queried is not the prefix of any word in the dictionary. */
-  int original_index;
-  /** Index of the recognized word before alias resolution. Used internally. */
 } cdict_result_t;
 
 /** Lookup the given word of the given size in the dictionary.
@@ -76,7 +74,7 @@ void cdict_find(cdict_t const *dict, char const *word, int word_size,
 int cdict_freq(cdict_t const *dict, int index);
 
 /** Retrieve the word at the given index. Returns the number of chars written
-    to [dst]. Do not write a NUL byte at the end of [dst]. */
+    to [dst]. Aliases are resolved. No NUL byte is written at the end of [dst]. */
 int cdict_word(cdict_t const *dict, int index, char *dst, int max_length);
 
 /** List the words starting with the word first queried with [cdict_find].

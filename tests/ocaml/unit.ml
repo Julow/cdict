@@ -46,6 +46,12 @@ let assert_found d word expected_leaf =
   expect ~msg:"Find returned unexpected value. " pp_leaf_opt
     (find_assert d word) (Some expected_leaf)
 
+let assert_alias d word expected =
+  let r = Cdict.find d word in
+  if not r.found then fail "Expected to find %S" word;
+  expect ~msg:"Alias resolution. " Format.pp_print_string (Cdict.word d r.index)
+    expected
+
 let create_and_assert' words =
   let d = create' (List.map fst words) in
   let n = List.length words in
@@ -61,8 +67,12 @@ let create_and_assert words =
   create_and_assert' (List.mapi (fun i w -> ((w, (i, None)), i)) words)
 
 let create_and_assert_with_aliases words =
-  create_and_assert'
-    (List.mapi (fun i (w, alias, r) -> ((w, (i, alias)), r)) words)
+  let d =
+    create_and_assert'
+      (List.mapi (fun i (w, alias) -> ((w, (i, alias)), i)) words)
+  in
+  List.iter (fun (w, alias) -> Option.iter (assert_alias d w) alias) words;
+  d
 
 let assert_not_found d word =
   match find_assert d word with
@@ -123,11 +133,11 @@ let () =
   let _ =
     create_and_assert_with_aliases
       [
-        ("abc", Some "Abc", 1);
-        ("Abc", None, 1);
-        ("Def", None, 2);
-        ("def", Some "Def", 2);
-        ("ghi", None, 4);
+        ("abc", Some "Abc");
+        ("Abc", None);
+        ("Def", None);
+        ("def", Some "Def");
+        ("ghi", None);
       ]
   in
   let _ =
@@ -136,6 +146,6 @@ let () =
     in
     assert_not_found d "";
     assert_found d "abc" 0;
-    assert (find_no_assert d "def" = Some 0)
+    assert_alias d "def" "abc"
   in
   ()
