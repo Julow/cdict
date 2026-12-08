@@ -1,41 +1,39 @@
-type word = Aosp_parser.word = {
-  w : string;
-  w_freq : int;
-  w_shortcuts : string list;
-}
+open Aosp_parser
 
-let word_of_string ?(shortcuts = []) w =
-  (w, { w; w_freq = 1; w_shortcuts = shortcuts })
+type word = { freq : int; alias : string option }
 
-let words_of_string_list ?shortcuts l =
-  List.rev_map (word_of_string ?shortcuts) l
+let mk_word ~freq ?alias w = (w, { freq; alias })
+let mk_words ~freq ?alias l = List.rev_map (mk_word ~freq ?alias) l
+let mk_aliases ~freq w = List.rev_map (fun alias -> mk_word ~freq ~alias w)
 
+(** Handle substitutions and shortcuts. *)
 let build ~dict_name ~subst words =
   Printf.printf "Built dictionary %S (%d words)\n%!" dict_name
     (List.length words);
-  (* Add all the shortcuts to the dictionary. *)
   let words =
-    let ( @: ) = List.rev_append in
     List.fold_left
-      (fun acc (_, w) ->
-        words_of_string_list ~shortcuts:[ w.w ] (Substitutions.apply subst w.w)
-        @: words_of_string_list w.w_shortcuts
-        @: acc)
-      words words
-    |> List.rev
-    (* Ensure that the original words appear first in the list or they would get
-       shadowed by shortcuts. *)
+      (fun acc w ->
+        let freq = w.w_freq in
+        let acc =
+          mk_words ~freq ~alias:w.w (Substitutions.apply subst w.w) @ acc
+        in
+        match w.w_shortcuts with
+        | [] -> (w.w, { freq; alias = None }) :: acc
+        | aliases -> mk_words ~freq aliases @ mk_aliases ~freq w.w aliases @ acc)
+      [] words
+    (* Remove duplicates words that also have the same metadata. Also, order the
+       duplicate words. *)
+    |> List.sort_uniq compare
   in
   Cdict_builder.of_list ~name:dict_name
-    ~freq:(fun w -> w.w_freq)
-    ~alias:(fun w -> List.nth_opt w.w_shortcuts 0)
+    ~freq:(fun w -> w.freq)
+    ~alias:(fun w -> w.alias)
     words
 
 let parse_aosp_combined ~fname ~dict_name ~subst =
   let open Aosp_parser in
   let wordlist = In_channel.with_open_text fname (parse ~fname) in
-  let words = List.rev_map (fun w -> (w.w, w)) wordlist.words in
-  build ~dict_name ~subst words
+  build ~dict_name ~subst wordlist.words
 
 let parse_newline_separated ~fname ~dict_name ~subst =
   let wordlist = In_channel.(with_open_text fname input_lines) in
@@ -47,7 +45,7 @@ let parse_newline_separated ~fname ~dict_name ~subst =
     wordlist;
   let words =
     Hashtbl.fold
-      (fun w w_freq acc -> (w, { w; w_freq; w_shortcuts = [] }) :: acc)
+      (fun w w_freq acc -> { w; w_freq; w_shortcuts = [] } :: acc)
       counts []
   in
   build ~dict_name ~subst words

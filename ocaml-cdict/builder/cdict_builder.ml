@@ -222,7 +222,8 @@ type 'a t = {
 }
 
 let of_list ~name ~freq ?alias words =
-  let words = List.sort (fun (a, _) (b, _) -> String.compare a b) words in
+  (* Stable sort to keep the relative order of duplicated words. *)
+  let words = List.stable_sort (fun (a, _) (b, _) -> String.compare a b) words in
   (* Drop the empty word. *)
   let words = List.drop_while (fun (w, _) -> w = "") words in
   let words = Array.of_list words in
