@@ -7,17 +7,18 @@ public class Cdict
     /** Whether the word is recognized. */
     public final boolean found;
     /** Unique index of the word within the dictionary.
-      Ranges from 0 to the number of words in the dictionary - 1. Can be used
-      to lookup word metadata. */
+        Ranges from 0 to the number of words in the dictionary - 1. Can be used
+        to lookup word metadata. Aliases are not resolved. */
     public final int index;
+    /** Words at index [index] to [index + range - 1] are identical. They might
+        resolve to different aliases with [word]. */
+    public final int range;
     /** Internal pointer used by the suffixes function. */
     public final long prefix_ptr;
-    /** Index before alias resolution. Used internally. */
-    public final int original_index;
 
     // Constructed from C code.
     private Result()
-    { found = false; index = -1; prefix_ptr = 0; original_index = -1; }
+    { found = false; index = -1; range = 0; prefix_ptr = 0; }
   }
 
   /** Dictionary name. */
@@ -44,7 +45,8 @@ public class Cdict
   { return freq_native(_ptr, index); }
 
   /** Lookup the word at a given index. [index] is a word index, either found
-      in [Result.index] or returned by [suffixes] and [distance]. */
+      in [Result.index] or returned by [suffixes] and [distance]. Aliases are
+      resolved. */
   public String word(int index)
   { return word_native(_ptr, index); }
 

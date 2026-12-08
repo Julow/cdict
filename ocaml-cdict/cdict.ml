@@ -1,15 +1,18 @@
 type t
-type index = private int
+type index = int
 type node
 type ptr
 
 type result = {
   found : bool;  (** Whether the word is recognized. *)
   index : index;
-      (** Unique index of the word, can be used to lookup word metadata. *)
+      (** Unique index of the word, can be used to lookup word metadata. Aliases
+          are not resolved. *)
+  range : int;
+      (** Words at index [index] to [index + range - 1] are identical. They
+          might resolve to different aliases with {!word}. *)
   prefix_node : node;
       (** Internal pointer used to list words starting with a prefix. *)
-  original_index : index;  (** Index before alias resolution. *)
 }
 
 external of_string : string -> (string * t) array = "cdict_of_string_ocaml"
@@ -24,12 +27,12 @@ external freq : t -> index -> int = "cdict_freq_ocaml"
 (** Query the frequency associated to a word. *)
 
 external word : t -> index -> string = "cdict_word_ocaml"
-(** Retrieve the word at the given index. *)
+(** Retrieve the word at the given index. Aliases are resolved. *)
 
 external suffixes : t -> result -> int -> index array = "cdict_suffixes_ocaml"
 (** List words that starts with the query passed to {!find}. This can be called
     even if [result.found] is false. The returned array cannot contain more than
-    [len] elements but might be smaller. *)
+    [len] elements but might be smaller. Aliases are not resolved. *)
 
 external distance : t -> string -> dist:int -> count:int -> index array
   = "cdict_distance_ocaml"
