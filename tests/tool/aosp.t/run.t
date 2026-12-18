@@ -5,11 +5,11 @@
 
   $ cdict-tool query dict type module function value match
   found: "type" freq=12 index=7526
-  prefix: "type" freq=12 index=7526
   prefix: "types" freq=9 index=7537
   prefix: "typexpr" freq=9 index=7540
   prefix: "typeconstr" freq=6 index=7530
   prefix: "typed" freq=3 index=7531
+  prefix: "typedef" freq=3 index=7533
   close match: "types" distance=1 freq=9 index=7537
   close match: "typexpr" distance=1 freq=9 index=7540
   close match: "Type" distance=1 freq=6 index=2115
@@ -21,11 +21,11 @@
   close match: "type" distance=2 freq=12 index=7526
   close match: "type" distance=2 freq=12 index=7526
   found: "module" freq=11 index=5399
-  prefix: "module" freq=11 index=5399
   prefix: "modules" freq=8 index=5404
   prefix: "moduleexamples" freq=3 index=5401
   prefix: "modulealias" freq=1 index=5400
   prefix: "modulename" freq=1 index=5402
+  prefix: "moduleref" freq=1 index=5403
   close match: "modules" distance=1 freq=8 index=5404
   close match: "Module" distance=1 freq=5 index=1466
   close match: "modulo" distance=1 freq=4 index=5406
@@ -37,11 +37,11 @@
   close match: "module" distance=2 freq=11 index=5399
   close match: "module" distance=2 freq=11 index=5399
   found: "function" freq=11 index=4302
-  prefix: "function" freq=11 index=4302
   prefix: "functions" freq=9 index=4306
   prefix: "functional" freq=6 index=4303
   prefix: "functionality" freq=1 index=4304
   prefix: "functionals" freq=1 index=4305
+  prefix: "function\226\128\153s" freq=1 index=4307
   close match: "functions" distance=1 freq=9 index=4306
   close match: "functional" distance=1 freq=6 index=4303
   close match: "Function" distance=1 freq=3 index=1063
@@ -53,7 +53,6 @@
   close match: "function" distance=2 freq=11 index=4302
   close match: "function" distance=2 freq=11 index=4302
   found: "value" freq=11 index=7722
-  prefix: "value" freq=11 index=7722
   prefix: "values" freq=9 index=7724
   prefix: "valuerestriction" freq=0 index=7723
   close match: "values" distance=1 freq=9 index=7724
@@ -65,7 +64,6 @@
   close match: "value" distance=2 freq=11 index=7722
   close match: "values" distance=2 freq=9 index=7724
   found: "match" freq=9 index=5267
-  prefix: "match" freq=9 index=5267
   prefix: "matching" freq=7 index=5270
   prefix: "matches" freq=6 index=5269
   prefix: "matched" freq=5 index=5268
@@ -121,8 +119,8 @@ Prefix search:
   prefix: "type" freq=12 index=7526
   prefix: "types" freq=9 index=7537
   prefix: "typexpr" freq=9 index=7540
-  prefix: "typ" freq=7 index=7524
   prefix: "typeconstr" freq=6 index=7530
+  prefix: "typically" freq=5 index=7543
   close match: "type" distance=1 freq=12 index=7526
   close match: "types" distance=1 freq=9 index=7537
   close match: "typexpr" distance=1 freq=9 index=7540

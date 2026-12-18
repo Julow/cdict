@@ -35,7 +35,11 @@ type transition = {
           [number] fields of all the transitions that were traversed is the
           perfect hash of that word. A number uniquely assigned to each words,
           from 1 to the number of words present in the dictionary (incl). *)
-  final : bool;
+  final : int;
+      (** The number of perfect hashes represented by this transition. Equal to
+          [0] if this transition isn't final. Must summed when following the
+          [next] node. This is the number of identical words in the input list.
+      *)
 }
 
 type state = transition list
@@ -51,7 +55,7 @@ val root_state : t -> state
 
 val of_sorted_list : string list -> t
 (** Construct a minimal DFA from a lexicographically sorted list. If the list is
-    not sorted, the DFA will not be minimal. Duplicated words are removed. *)
+    not sorted, the DFA will not be minimal. Empty words are ignored. *)
 
 val of_sorted_iter : ((string -> unit) -> unit) -> t
 (** Like [of_sorted_list] but takes a partially applied [iter] function instead

@@ -29,8 +29,8 @@ static value alloc_result(cdict_result_t const *r)
   v = caml_alloc_tuple(4);
   Store_field(v, 0, Val_bool(r->found));
   Store_field(v, 1, Val_int(r->index));
-  Store_field(v, 2, caml_copy_nativeint(r->prefix_ptr));
-  Store_field(v, 3, Val_int(r->original_index));
+  Store_field(v, 2, Val_int(r->range));
+  Store_field(v, 3, caml_copy_nativeint(r->prefix_ptr));
   CAMLreturn(v);
 }
 
@@ -39,8 +39,8 @@ static void result_of_value(value v, cdict_result_t *dst)
 {
   dst->found = Bool_val(Field(v, 0));
   dst->index = Int_val(Field(v, 1));
-  dst->prefix_ptr = Nativeint_val(Field(v, 2));
-  dst->original_index = Int_val(Field(v, 3));
+  dst->range = Int_val(Field(v, 2));
+  dst->prefix_ptr = Nativeint_val(Field(v, 3));
 }
 
 value cdict_of_string_ocaml(value str)

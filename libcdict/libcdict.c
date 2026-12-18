@@ -132,15 +132,36 @@ static void cdict_find_branches(branches_t const *b,
   }
 }
 
+/** Skip the nodes that represent identical words. [parent_node] and [ptr] are
+    update. [ptr] might become null. Returns the range. */
+static int skip_empty_prefix_nodes(void const **parent_node, int *ptr)
+{
+  int range = 1;
+  while (!PTR_IS_NULL(*ptr) && PTR_IS_FINAL(*ptr))
+  {
+    prefix_t const *node = PTR_NODE(*ptr, *parent_node);
+    if (NODE_KIND(node) != PREFIX || PREFIX_LENGTH(node) != 0)
+      break;
+    *parent_node = node;
+    *ptr = PREFIX_NEXT_PTR(node);
+    range++;
+  }
+  return range;
+}
+
 static void find_ends(void const *parent_node, int ptr, int index, bool found,
     cdict_result_t *result)
 {
   result->found = found;
   result->index = index;
+  if (found)
+  {
+    result->range = skip_empty_prefix_nodes(&parent_node, &ptr);
+    ptr &= PTR_OFFSET_MASK;
+  }
   // [prefix_ptr] is made relative in [cdict_find].
   result->prefix_ptr = PTR_IS_NULL(ptr) ? ptr
     : (((intptr_t)PTR_NODE(ptr, parent_node)) | PTR_IS_FINAL(ptr));
-  result->original_index = index;
 }
 
 static void cdict_find_prefix(prefix_t const *node,
@@ -149,21 +170,18 @@ static void cdict_find_prefix(prefix_t const *node,
   uchar const *prefix = PREFIX_PREFIX(node);
   uchar const *prefix_end = prefix + PREFIX_LENGTH(node);
   int next_ptr = PREFIX_NEXT_PTR(node);
-  while (true)
+  while (prefix != prefix_end) // Can be empty
   {
-    uchar c = *word++;
-    if (c != *(prefix++)) return; // Prefix doesn't match
-    if (prefix == prefix_end) // Prefix matches
-    {
-      cdict_find_node(node, next_ptr, word, end, index, result);
-      return;
-    }
     if (word == end) // Query ends
     {
       find_ends(node, next_ptr, index, false, result);
       return;
     }
+    uchar c = *word++;
+    if (c != *(prefix++)) return; // Prefix doesn't match
   }
+  // Prefix matches
+  cdict_find_node(node, next_ptr, word, end, index, result);
 }
 
 static void cdict_find_node(void const *parent_node, int ptr,
@@ -189,7 +207,7 @@ static void cdict_find_node(void const *parent_node, int ptr,
 }
 
 #define RESULT_T_INIT ((cdict_result_t){ \
-    .found = false, .index = 0, .prefix_ptr = 0, .original_index = 0 })
+    .found = false, .index = 0, .range = 0, .prefix_ptr = 0 })
 
 void cdict_find(cdict_t const *dict, char const *word, int word_size,
     cdict_result_t *result)
@@ -200,12 +218,6 @@ void cdict_find(cdict_t const *dict, char const *word, int word_size,
   // Final flag is preserved by the substraction because pointers are even
   if (!PTR_IS_NULL(result->prefix_ptr))
     result->prefix_ptr -= (intptr_t)dict->data;
-  if (result->found)
-  {
-    int alias = resolve_alias(dict, result->index);
-    if (alias >= 0)
-      result->index = alias;
-  }
 }
 
 /** ************************************************************************
@@ -289,6 +301,9 @@ static int cdict_word_node(void const *parent_node, int ptr, int index,
 
 int cdict_word(cdict_t const *dict, int index, char *dst, int max_length)
 {
+  int alias = resolve_alias(dict, index);
+  if (alias >= 0)
+    index = alias;
   return cdict_word_node(dict->data, dict->root_ptr, index, dst, 0,
       max_length);
 }
@@ -388,13 +403,9 @@ static void priority_add(priority_t *p, int freq, int index)
   q[i] = new;
 }
 
-/** Resole aliases and call [priority_add]. */
-static void priority_add_resolved(cdict_t const *dict, priority_t *dst,
-    int index)
+/** Add the word at [index] to the queue. */
+static void priority_add_word(cdict_t const *dict, priority_t *dst, int index)
 {
-  int alias = resolve_alias(dict, index);
-  if (alias >= 0)
-    index = alias;
   priority_add(dst, cdict_freq(dict, index), index);
 }
 
@@ -418,7 +429,7 @@ static void suffixes(cdict_t const *dict, void const *parent_node, int ptr,
 {
   if (PTR_IS_FINAL(ptr))
   {
-    priority_add_resolved(dict, dst, index);
+    priority_add_word(dict, dst, index);
     index++;
   }
   if (PTR_IS_NULL(ptr))
@@ -443,7 +454,9 @@ int cdict_suffixes(cdict_t const *dict, cdict_result_t const *r, int *dst,
   word_freq_t words[count];
   priority_t queue;
   priority_init(&queue, words, count);
-  suffixes(dict, dict->data, r->prefix_ptr, r->original_index, &queue);
+  // [skip_empty_prefix_nodes] is already done by cdict_find but we still need
+  // to account of 'range'.
+  suffixes(dict, dict->data, r->prefix_ptr, r->index + r->range, &queue);
   return priority_to_sorted_array(&queue, dst, count);
 }
 
@@ -538,7 +551,7 @@ static void distance(cdict_t const *dict, void const *parent_node, int ptr,
     cdict_result_t r = RESULT_T_INIT;
     cdict_find_node(parent_node, ptr, word, end, index, &r);
     if (r.found)
-      priority_add_resolved(dict, q, r.index);
+      priority_add_word(dict, q, r.index);
     return;
   }
   if (PTR_IS_FINAL(ptr))
@@ -549,10 +562,14 @@ static void distance(cdict_t const *dict, void const *parent_node, int ptr,
   if (word == end)
   {
     // Adding a suffixe of any length is a single edit
-    // Remove the final flag before calling [suffixes] to avoid returning the
-    // queried word and to avoid incrementing [index] twice.
+    // Remove the final flag and skip duplicates before calling [suffixes] to
+    // avoid returning the queried word and to avoid incrementing [index]
+    // twice.
     if (dist == 1)
+    {
+      index += skip_empty_prefix_nodes(&parent_node, &ptr) - 1;
       suffixes(dict, parent_node, ptr & PTR_OFFSET_MASK, index, q);
+    }
     return;
   }
   switch (NODE_KIND(node))

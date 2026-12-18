@@ -34,7 +34,7 @@ type transition = {
   next : id;
   number : int;
       (** Equal to [-1] during construction, computed in a second step. *)
-  final : bool;
+  final : int;
 }
 
 type state = transition list
@@ -48,9 +48,6 @@ let root_state m = state m Id.zero
 let new_state m tr =
   let id = Id.fresh () in
   (M.add id tr m, id)
-
-let str_separate s index =
-  (String.sub s 0 index, String.sub s index (String.length s - index))
 
 let rec list_last = function
   | [] -> None
@@ -71,7 +68,7 @@ let pp ppf m =
     | None -> fpf ppf " <removed>"
   and pp_tr ppf tr =
     fpf ppf "%C @[<v>(n=%d)" tr.c tr.number;
-    if tr.final then fpf ppf " (final)";
+    if tr.final >= 1 then fpf ppf " (final %d)" tr.final;
     fpf ppf "@ %a@]" pp_st tr.next
   in
   fpf ppf ".%a" pp_st Id.zero
@@ -93,7 +90,7 @@ end
 
     - Final transitions are used instead of final nodes to represent the end of
       words.
-    - Duplicated words in the input list do not crash the program.
+    - Duplicated words in the input list are given distinct perfect hashes.
     - Additional bookkeeping is added to reduce the size of the register during
       construction.
     - The incremental algorithm is not used.
@@ -114,16 +111,16 @@ module R = Hashtbl.Make (State)
 (** Register *)
 
 let common_prefix m word =
-  let rec loop id i =
-    if i >= String.length word then (i, id, M.find id m)
+  let rec loop parenti id i =
+    if i >= String.length word then (i, parenti, id, M.find id m)
     else
       let st = M.find id m in
       let c = word.[i] in
       match List.find_opt (fun tr -> tr.c = c) st with
-      | Some { next; _ } -> loop next (i + 1)
-      | None -> (i, id, st)
+      | Some { next; _ } -> loop id next (i + 1)
+      | None -> (i, parenti, id, st)
   in
-  loop Id.zero 0
+  loop Id.zero Id.zero 0
 
 let rec with_last_child st q =
   match st with
@@ -131,22 +128,29 @@ let rec with_last_child st q =
   | [ tr ] -> [ { tr with next = q } ]
   | hd :: tl -> hd :: with_last_child tl q
 
-(** Assumes that no prefix of [suffix] is present in [st]. *)
+let rec incr_last_final = function
+  | [] -> assert false
+  | [ tr ] -> [ { tr with final = tr.final + 1 } ]
+  | hd :: tl -> hd :: incr_last_final tl
+
+(** [suffix] must not be empty. *)
 let add_suffix m sti st suffix =
   let len = String.length suffix in
   let rec loop m i =
     let (m, next), final =
-      if i + 1 = len then (new_state m [], true)
+      if i + 1 = len then (new_state m [], 1)
       else
         let m, tr' = loop m (i + 1) in
-        (new_state m [ tr' ], false)
+        (new_state m [ tr' ], 0)
     in
     (m, { c = suffix.[i]; next; number = ~-1; final })
   in
-  if len = 0 then (* Remove a duplicate. *) m
-  else
-    let m, tr' = loop m 0 in
-    M.add sti (st @ [ tr' ]) m
+  let m, tr' = loop m 0 in
+  M.add sti (st @ [ tr' ]) m
+
+let add_duplicate_word m parenti =
+  let st = incr_last_final (state m parenti) in
+  M.add parenti st (M.remove parenti m)
 
 (** Takes both the state id and the state to avoid unecessary lookups. Returns
     the updated version of the state. *)
@@ -166,17 +170,22 @@ let rec replace_or_register reg m sti st =
           (m, st))
 
 let add_word_sorted reg m word =
-  let prefix_len, last_statei, last_state = common_prefix m word in
-  let _, current_suffix = str_separate word prefix_len in
-  let m, last_state = replace_or_register reg m last_statei last_state in
-  add_suffix m last_statei last_state current_suffix
+  let word_len = String.length word in
+  if word_len = 0 then m
+  else
+    let prefix_len, parenti, last_statei, last_state = common_prefix m word in
+    let m, last_state = replace_or_register reg m last_statei last_state in
+    if prefix_len = word_len then add_duplicate_word m parenti
+    else
+      let suf = String.sub word prefix_len (word_len - prefix_len) in
+      add_suffix m last_statei last_state suf
 
 let numbers_state m =
   let rec map_trs m index acc = function
     | tr :: tl ->
         let acc = { tr with number = index } :: acc in
         let m, size = map_st m 0 tr.next in
-        let size = if tr.final then size + 1 else size in
+        let size = size + tr.final in
         map_trs m (index + size) acc tl
     | [] -> (m, index, List.rev acc)
   and map_st m index sti =

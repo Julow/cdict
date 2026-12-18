@@ -12,21 +12,21 @@ let query_distance dict ~dist q =
   Cdict.distance dict q ~dist ~count:5
   |> Array.iter (fun idx ->
       Printf.printf "close match: %S distance=%d freq=%d index=%d\n"
-        (Cdict.word dict idx) dist (Cdict.freq dict idx)
-        (idx :> int))
+        (Cdict.word dict idx) dist (Cdict.freq dict idx) idx)
 
 let print_result_and_suggestions dict q r =
   if r.Cdict.found then
-    let w = Cdict.word dict r.index in
-    let freq = Cdict.freq dict r.index in
-    Printf.printf "found: %S freq=%d index=%d\n" w freq (r.index :> int)
+    for idx = r.index to r.index + r.range - 1 do
+      let w = Cdict.word dict idx in
+      let freq = Cdict.freq dict idx in
+      Printf.printf "found: %S freq=%d index=%d\n" w freq idx
+    done
   else Printf.printf "not found: %S\n" q;
   let prefixes_idx = Cdict.suffixes dict r 5 in
   Array.iter
     (fun idx ->
       Printf.printf "prefix: %S freq=%d index=%d\n" (Cdict.word dict idx)
-        (Cdict.freq dict idx)
-        (idx :> int))
+        (Cdict.freq dict idx) idx)
     prefixes_idx;
   query_distance dict ~dist:1 q;
   query_distance dict ~dist:2 q

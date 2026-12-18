@@ -6,9 +6,10 @@ let words_of_dfa dfa =
       (fun acc { c; next; number; final } ->
         let prefix = prefix ^ String.make 1 c in
         let index = index + number in
-        let acc = if final then (prefix, index) :: acc else acc in
-        let index = if final then index + 1 else index in
-        loop acc index prefix (state dfa next))
+        let acc =
+          List.rev_append (List.init final (fun i -> (prefix, index + i))) acc
+        in
+        loop acc (index + final) prefix (state dfa next))
       acc st
   in
   List.rev (loop [] 0 "" (root_state dfa))
@@ -49,14 +50,14 @@ let () =
          5   'o' (n=0)
                  4   'i' (n=0)
                          3   'n' (n=0)
-                                 2   'g' (n=0) (final)
+                                 2   'g' (n=0) (final 1)
                                          1   
      'p' (n=1)
          10  'o' (n=0)
                  9   'i' (n=0)
                          8   'r' (n=0)
-                                 7   'e' (n=0) (final)
-                                         6   's' (n=0) (final)
+                                 7   'e' (n=0) (final 1)
+                                         6   's' (n=0) (final 1)
                                                  (1 seen)
                      'm' (n=2)
                          14  'm' (n=0)
@@ -100,11 +101,11 @@ let () =
          20  'i' (n=0)
                  19  'e' (n=0)
                          18  'n' (n=0)
-                                 17  't' (n=0) (final)
+                                 17  't' (n=0) (final 1)
                                          16  
-                     's' (n=1) (final)
+                     's' (n=1) (final 1)
                          (16 seen)
-                     't' (n=2) (final)
+                     't' (n=2) (final 1)
                          (16 seen)
              'n' (n=3)
                  (17 seen)
@@ -113,9 +114,9 @@ let () =
                          28  'e' (n=0)
                                  27  'n' (n=0)
                                          (17 seen)
-                                     's' (n=1) (final)
+                                     's' (n=1) (final 1)
                                          (16 seen)
-                             'i' (n=2) (final)
+                             'i' (n=2) (final 1)
                                  (16 seen)
      'e' (n=7)
          34  'n' (n=0)
@@ -124,27 +125,27 @@ let () =
                  40  'a' (n=0)
                          39  'i' (n=0)
                                  (19 seen)
-                             's' (n=3) (final)
+                             's' (n=3) (final 1)
                                  (16 seen)
                      'e' (n=4)
-                         45  'z' (n=0) (final)
+                         45  'z' (n=0) (final 1)
                                  (16 seen)
                      'i' (n=5)
                          48  'e' (n=0)
                                  (45 seen)
                              'o' (n=1)
                                  51  'n' (n=0)
-                                         50  's' (n=0) (final)
+                                         50  's' (n=0) (final 1)
                                                  (16 seen)
                      'o' (n=7)
                          54  'n' (n=0)
-                                 53  's' (n=0) (final)
+                                 53  's' (n=0) (final 1)
                                          (16 seen)
-                                     't' (n=1) (final)
+                                     't' (n=1) (final 1)
                                          (16 seen)
-             's' (n=10) (final)
+             's' (n=10) (final 1)
                  (16 seen)
-             'z' (n=11) (final)
+             'z' (n=11) (final 1)
                  (16 seen)
      'i' (n=19)
          (48 seen)
@@ -164,20 +165,32 @@ let () =
                 '\169' (n=3)
                        82  'e' (n=0)
                                (50 seen)
-                           's' (n=1) (final)
+                           's' (n=1) (final 1)
                                (16 seen)
 |}
 
 (** Duplicate leaves. *)
 let () =
   test
-    ~expected_words:[ ("être", 0) ]
+    ~expected_words:[ ("être", 0); ("être", 1) ]
     [ "être"; "être" ]
     {|
 .0   '\195' (n=0)
             88  '\170' (n=0)
                        87  't' (n=0)
                                86  'r' (n=0)
-                                       85  'e' (n=0) (final)
+                                       85  'e' (n=0) (final 2)
                                                84
+|}
+
+let () =
+  test
+    ~expected_words:[ ("a", 0); ("a", 1); ("a", 2); ("ab", 3); ("b", 4) ]
+    [ "a"; "a"; "a"; "ab"; "b" ]
+    {|
+.0   'a' (n=0) (final 3)
+         89  'b' (n=0) (final 1)
+                 90  
+     'b' (n=4) (final 1)
+         (90 seen)
 |}
