@@ -112,7 +112,6 @@ Loop are avoided:
   Done.
   $ cdict-tool query loop.dict x abc
   found: "x" freq=0 index=2
-  found: "x" freq=0 index=3
   close match: "abc" distance=2 freq=15 index=0
   close match: "abc" distance=2 freq=15 index=0
   close match: "abc" distance=2 freq=15 index=1

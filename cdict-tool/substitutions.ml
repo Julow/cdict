@@ -32,5 +32,6 @@ let of_file_opt = function
 let apply (map, re) word =
   if Re.execp re word then
     let f grp = M.find (Re.Group.get grp 0) map in
-    [ Re.replace re ~f word ]
+    let w = Re.replace re ~f word in
+    if w = word then [] else [ w ]
   else []
