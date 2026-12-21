@@ -1,0 +1,4 @@
+dictionary=test
+ word=x,f=1
+ word=abc,f=2
+  shortcut=abc,f=2

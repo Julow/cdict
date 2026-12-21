@@ -103,3 +103,20 @@ The combination of substitutions and shortcuts creates alias chains:
   close match: "\240\159\152\131" distance=2 freq=0 index=10
   close match: "\240\159\152\131" distance=2 freq=0 index=10
   [1]
+
+Loop are avoided:
+
+  $ cdict-tool build -s loop.json -o loop.dict main:loop.combined
+  Parsing "loop.combined"
+  Built dictionary "main" (2 words)
+  Done.
+  $ cdict-tool query loop.dict x abc
+  found: "x" freq=0 index=2
+  close match: "abc" distance=2 freq=15 index=0
+  close match: "abc" distance=2 freq=15 index=0
+  close match: "abc" distance=2 freq=15 index=1
+  close match: "abc" distance=2 freq=15 index=1
+  close match: "x" distance=2 freq=0 index=2
+  found: "abc" freq=15 index=0
+  found: "abc" freq=15 index=1
+  close match: "abc" distance=2 freq=15 index=0
